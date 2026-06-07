@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>刷題競技場</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap');
+:root{
+  --ink:#3A3424;--ink2:#28261A;--gold:#B88840;--gold2:#9E7430;
+  --gold-bg:#FAF4E6;
+  --red:#B86858;--red-bg:#F8F0EE;--green:#7A9E78;--green-bg:#EDF4EB;
+  --blue:#7E9EA8;--blue-bg:#EEF3F5;--surface:#FAF8F3;--surface2:#F4EFE5;
+  --border:#D5CABC;--muted:#8A8068;--radius:16px;--radius-sm:10px;
+  --shadow:0 4px 20px rgba(58,52,36,0.10);
+  --orange:#C88458;--brown:#9A7A60;--yellow:#C8B868;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Zen Kaku Gothic New',sans-serif;background:#EAE4D6;color:var(--ink);min-height:100vh;}
+.header{background:var(--ink);padding:0 20px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.logo{font-family:'Kaisei Decol',serif;font-size:1.2rem;color:var(--gold);letter-spacing:1px;display:flex;align-items:center;gap:8px;}
+.hbtn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.85);border-radius:8px;padding:6px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;display:flex;align-items:center;gap:5px;}
+.hbtn:hover{background:rgba(184,136,64,0.14);border-color:var(--gold);color:var(--gold);}
+.hbtn .badge{background:var(--red);color:white;border-radius:10px;font-size:0.68rem;padding:1px 6px;font-weight:900;}
+.container{max-width:580px;margin:0 auto;padding:24px 16px 80px;}
+.screen{display:none;}
+.screen.active{display:block;animation:rise 0.3s ease;}
+@keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.card{background:var(--surface);border-radius:var(--radius);padding:24px 20px;box-shadow:var(--shadow);margin-bottom:14px;border:1px solid var(--border);}
+.setup-banner{background:linear-gradient(135deg,var(--ink) 0%,#2d2b55 100%);border-radius:var(--radius);padding:28px 24px;margin-bottom:14px;position:relative;overflow:hidden;}
+.setup-banner::before{content:'⚔️';position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:4rem;opacity:0.15;}
+.setup-banner h1{font-family:'Kaisei Decol',serif;font-size:1.6rem;color:var(--gold);margin-bottom:6px;letter-spacing:1px;}
+.setup-banner p{color:rgba(255,255,255,0.6);font-size:0.85rem;}
+.db-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}
+.db-stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.db-stat-num{font-family:'Kaisei Decol',serif;font-size:1.5rem;font-weight:700;color:var(--ink);display:block;}
+.db-stat-num.gold{color:var(--gold2);} .db-stat-num.blue{color:var(--blue);} .db-stat-num.green{color:var(--green);}
+.db-stat-label{font-size:0.72rem;color:var(--muted);font-weight:700;margin-top:2px;display:block;}
+.reset-row{display:flex;gap:8px;margin-bottom:14px;}
+.reset-btn{flex:1;padding:9px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);font-size:0.8rem;font-weight:700;color:var(--muted);cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;text-align:center;}
+.reset-btn:hover{border-color:var(--gold);color:var(--gold2);background:var(--gold-bg);}
+.reset-btn.danger:hover{border-color:var(--red);color:var(--red);background:var(--red-bg);}
+.section-title{font-size:0.75rem;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.form-group{margin-bottom:12px;}
+.form-label{display:block;font-size:0.75rem;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+.form-select{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.9rem;font-family:'Zen Kaku Gothic New',sans-serif;background:var(--surface2);color:var(--ink);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238892a4' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer;transition:border-color 0.2s;}
+.form-select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,136,64,0.18);}
+.unit-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
+.unit-chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface2);font-size:0.82rem;font-weight:700;color:var(--muted);cursor:pointer;transition:all 0.15s;user-select:none;}
+.unit-chip:hover{border-color:var(--gold);color:var(--gold2);}
+.unit-chip.active{border-color:var(--gold);background:var(--gold-bg);color:var(--gold2);}
+.unit-chip.all-chip.active{background:var(--ink);border-color:var(--ink);color:white;}
+.mode-row{display:flex;gap:8px;margin-bottom:12px;}
+.mode-btn{flex:1;padding:10px 8px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-weight:700;font-size:0.82rem;cursor:pointer;text-align:center;transition:all 0.2s;font-family:'Zen Kaku Gothic New',sans-serif;}
+.mode-btn.active{border-color:var(--ink);background:var(--ink);color:var(--gold);}
+.slider-wrap{display:flex;align-items:center;gap:12px;}
+.slider-num{font-family:'Kaisei Decol',serif;font-size:1.6rem;font-weight:700;color:var(--ink);min-width:36px;text-align:center;}
+input[type=range]{flex:1;appearance:none;height:5px;border-radius:3px;background:var(--border);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px rgba(26,26,46,0.3);cursor:grab;}
+.slider-hint{font-size:0.78rem;color:var(--muted);margin-top:5px;}
+.priority-bar{display:flex;gap:8px;margin-top:12px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:0.78rem;align-items:center;flex-wrap:wrap;}
+.priority-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pitem{display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:600;}
+.btn-start{width:100%;padding:16px;background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);color:var(--surface);border:none;border-radius:var(--radius-sm);font-size:1.05rem;font-weight:900;font-family:'Zen Kaku Gothic New',sans-serif;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;box-shadow:0 4px 16px rgba(184,136,64,0.38);}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(184,136,64,0.42);}
+.btn-start:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius-sm);padding:18px;text-align:center;cursor:pointer;position:relative;transition:all 0.2s;background:var(--surface2);}
+.upload-zone:hover{border-color:var(--gold);background:var(--gold-bg);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-icon{font-size:1.8rem;margin-bottom:6px;}
+.upload-text{font-size:0.83rem;color:var(--muted);font-weight:600;line-height:1.5;}
+.upload-text strong{color:var(--gold2);}
+.upload-msg{margin-top:8px;font-size:0.8rem;font-weight:700;}
+.upload-msg.ok{color:var(--green);} .upload-msg.err{color:var(--red);}
+.upload-mode-row{display:flex;gap:8px;margin-bottom:10px;}
+.upload-mode-btn{flex:1;padding:8px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:0.78rem;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.upload-mode-btn.active{border-color:var(--gold);background:var(--gold-bg);color:var(--gold2);}
+.back-btn{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--muted);font-size:0.85rem;font-weight:700;cursor:pointer;margin-bottom:14px;font-family:'Zen Kaku Gothic New',sans-serif;padding:0;}
+.back-btn:hover{color:var(--ink);}
+.quiz-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.quiz-tag{font-size:0.75rem;font-weight:900;color:var(--gold2);background:var(--gold-bg);padding:4px 12px;border-radius:20px;border:1px solid var(--border);}
+.quiz-timer{font-family:'Kaisei Decol',serif;font-size:0.9rem;font-weight:700;color:var(--muted);background:var(--surface2);padding:4px 12px;border-radius:20px;border:1px solid var(--border);}
+.quiz-timer.warn{color:var(--red);border-color:#ffd0d0;background:#fff5f5;}
+.quiz-progress-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.quiz-counter{font-size:0.82rem;font-weight:700;color:var(--muted);}
+.pct-label{font-size:0.75rem;color:var(--green);font-weight:900;}
+.progress-track{height:4px;background:var(--border);border-radius:2px;margin-bottom:22px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--green));transition:width 0.5s cubic-bezier(.4,0,.2,1);}
+.q-priority{display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;font-weight:900;padding:3px 10px;border-radius:20px;margin-bottom:10px;}
+.q-priority.new-q{background:var(--gold-bg);color:var(--gold2);}
+.q-priority.wrong-q{background:var(--red-bg);color:var(--red);}
+.q-priority.done-q{background:var(--surface2);color:var(--muted);}
+.quiz-question{font-size:1.02rem;font-weight:500;line-height:1.8;margin-bottom:20px;color:var(--ink);}
+.options-list{display:flex;flex-direction:column;gap:9px;}
+.opt-btn{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface2);text-align:left;cursor:pointer;transition:all 0.18s;font-size:0.93rem;font-family:'Zen Kaku Gothic New',sans-serif;color:var(--ink);width:100%;}
+.opt-btn:hover:not(:disabled){border-color:var(--gold);background:var(--gold-bg);}
+.opt-btn:disabled{cursor:default;}
+.opt-btn.correct{border-color:var(--green);background:var(--green-bg);color:#065f46;}
+.opt-btn.wrong{border-color:var(--red);background:var(--red-bg);color:#991b1b;}
+.opt-btn.reveal{border-color:var(--green);background:var(--green-bg);color:#065f46;}
+.opt-label{min-width:28px;height:28px;border-radius:8px;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.78rem;flex-shrink:0;transition:all 0.2s;}
+.opt-btn.correct .opt-label{background:var(--green);color:white;}
+.opt-btn.wrong .opt-label{background:var(--red);color:white;}
+.opt-btn.reveal .opt-label{background:var(--green);color:white;}
+.feedback{display:none;margin-top:14px;border-radius:var(--radius-sm);padding:14px 16px;animation:rise 0.25s ease;}
+.feedback.show{display:block;}
+.feedback.correct{background:var(--green-bg);border:1.5px solid var(--green);}
+.feedback.wrong{background:var(--red-bg);border:1.5px solid #ffb3b3;}
+.fb-title{font-size:1rem;font-weight:900;margin-bottom:5px;}
+.feedback.correct .fb-title{color:#065f46;}
+.feedback.wrong .fb-title{color:#c0392b;}
+.fb-text{font-size:0.85rem;line-height:1.7;color:var(--ink);}
+.fb-hint{font-size:0.78rem;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,0.07);font-style:italic;}
+.quiz-actions{display:flex;gap:8px;margin-top:14px;}
+.btn-next{flex:2;padding:13px;background:var(--ink);color:var(--gold);border:none;border-radius:var(--radius-sm);font-size:0.95rem;font-weight:900;cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.btn-next:hover{background:var(--ink2);}
+.btn-skip{flex:1;padding:13px;background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.85rem;font-weight:700;color:var(--muted);cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.btn-skip:hover{border-color:var(--red);color:var(--red);}
+.btn-skip:disabled{opacity:0.35;cursor:default;}
+.result-hero{text-align:center;padding:8px 0 20px;}
+.result-grade{display:inline-block;font-family:'Kaisei Decol',serif;font-size:4rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;margin-bottom:10px;}
+.result-pct{font-size:0.9rem;color:var(--muted);font-weight:700;margin-bottom:6px;}
+.result-title{font-family:'Kaisei Decol',serif;font-size:1.3rem;margin-bottom:4px;}
+.result-sub{font-size:0.83rem;color:var(--muted);}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0;}
+.stat-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:14px 10px;text-align:center;}
+.stat-n{font-family:'Kaisei Decol',serif;font-size:1.6rem;font-weight:700;display:block;}
+.stat-n.g{color:var(--green);} .stat-n.r{color:var(--red);} .stat-n.b{color:var(--blue);}
+.stat-lbl{font-size:0.72rem;color:var(--muted);font-weight:700;}
+.result-actions{display:flex;flex-direction:column;gap:9px;}
+.btn-re{width:100%;padding:14px;background:var(--ink);color:var(--gold);border:none;border-radius:var(--radius-sm);font-size:0.98rem;font-weight:900;cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.btn-re:hover{background:var(--ink2);}
+.btn-outline{width:100%;padding:13px;background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.9rem;font-weight:700;color:var(--ink);cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.btn-outline:hover{border-color:var(--ink);}
+.wb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.wb-header h2{font-family:'Kaisei Decol',serif;font-size:1.2rem;}
+.wb-actions{display:flex;gap:8px;}
+.wb-btn{padding:7px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:0.78rem;font-weight:700;color:var(--muted);cursor:pointer;font-family:'Zen Kaku Gothic New',sans-serif;transition:all 0.2s;}
+.wb-btn:hover{border-color:var(--ink);color:var(--ink);}
+.wb-btn.danger:hover{border-color:var(--red);color:var(--red);}
+.wb-item{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px;}
+.wb-item-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px;}
+.wb-badge{min-width:38px;height:38px;background:var(--red-bg);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+.wb-badge-n{font-weight:900;font-size:0.95rem;color:var(--red);line-height:1;}
+.wb-badge-l{font-size:0.58rem;color:var(--red);font-weight:700;}
+.wb-q-text{font-size:0.88rem;line-height:1.6;flex:1;}
+.wb-meta{font-size:0.72rem;color:var(--muted);margin-top:3px;}
+.wb-options{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;}
+.wb-opt{display:flex;align-items:flex-start;gap:7px;padding:7px 10px;border-radius:8px;font-size:0.8rem;border:1.5px solid var(--border);background:var(--surface2);line-height:1.4;}
+.wb-opt.correct-opt{border-color:var(--green);background:var(--green-bg);color:#065f46;font-weight:700;}
+.wb-opt-label{min-width:20px;height:20px;border-radius:5px;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.72rem;flex-shrink:0;}
+.wb-opt.correct-opt .wb-opt-label{background:var(--green);color:white;}
+.wb-analysis{font-size:0.78rem;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);line-height:1.5;}
+.wb-empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.wb-empty-icon{font-size:2.5rem;margin-bottom:10px;}
+/* ── Nickname Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal-box{background:var(--surface);border-radius:var(--radius);padding:28px 24px;width:100%;max-width:380px;box-shadow:0 8px 40px rgba(0,0,0,0.25);}
+.modal-title{font-family:'Kaisei Decol',serif;font-size:1.4rem;color:var(--ink);margin-bottom:6px;}
+.modal-sub{font-size:0.83rem;color:var(--muted);margin-bottom:20px;line-height:1.6;}
+.modal-input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:1rem;font-family:'Zen Kaku Gothic New',sans-serif;color:var(--ink);background:var(--surface2);outline:none;}
+.modal-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,136,64,0.18);}
+.modal-btn{width:100%;margin-top:12px;padding:14px;background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);color:var(--surface);border:none;border-radius:var(--radius-sm);font-size:1rem;font-weight:900;font-family:'Zen Kaku Gothic New',sans-serif;cursor:pointer;}
+/* ── Leaderboard ── */
+.lb-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.lb-title-row h2{font-family:'Kaisei Decol',serif;font-size:1.2rem;}
+.lb-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface2);margin-bottom:8px;}
+.lb-row.me{border-color:var(--gold);background:var(--gold-bg);}
+.lb-rank{font-family:'Kaisei Decol',serif;font-size:1.3rem;font-weight:700;min-width:32px;text-align:center;color:var(--muted);}
+.lb-rank.top1{color:#FFD700;}.lb-rank.top2{color:#C0C0C0;}.lb-rank.top3{color:#CD7F32;}
+.lb-name{flex:1;font-weight:700;font-size:0.92rem;}
+.lb-score{font-family:'Kaisei Decol',serif;font-size:1.1rem;font-weight:700;color:var(--green);}
+.lb-wrong{font-size:0.78rem;color:var(--red);font-weight:700;}
+.lb-empty{text-align:center;padding:30px;color:var(--muted);font-size:0.9rem;}
+.lb-loading{text-align:center;padding:20px;color:var(--muted);font-size:0.85rem;}
+.lb-me-bar{text-align:center;font-size:0.78rem;color:var(--muted);margin-bottom:12px;}
+.lb-me-bar strong{color:var(--gold2);}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">⚔️ 刷題競技場</div>
+  <div style="display:flex;gap:8px;">
+    <button class="hbtn" onclick="showScreen('leaderboard')">🏆 排行榜</button>
+    <button class="hbtn" onclick="showScreen('wrongbook')">
+      錯題本 <span class="badge" id="wrongBadge" style="display:none">0</span>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- SETUP -->
+<div class="screen active" id="screen-setup">
+  <div style="font-size:0.95rem;font-weight:900;color:var(--muted);letter-spacing:0.5px;margin-bottom:14px;padding:6px 2px;">選擇範圍，挑戰自我！</div>
+  <div class="db-stats">
+    <div class="db-stat"><span class="db-stat-num gold" id="stat-total">0</span><span class="db-stat-label">題庫總題數</span></div>
+    <div class="db-stat"><span class="db-stat-num blue" id="stat-answered">0</span><span class="db-stat-label">已答題數</span></div>
+    <div class="db-stat"><span class="db-stat-num green" id="stat-wrong-total">0</span><span class="db-stat-label">錯題數</span></div>
+  </div>
+  <div class="reset-row">
+    <button class="reset-btn" onclick="resetAnswered()">🔄 清除答題紀錄</button>
+    <button class="reset-btn danger" onclick="resetAll()">🗑 全部重置</button>
+  </div>
+  <div class="card">
+    <div class="section-title" style="margin-bottom:14px">篩選範圍</div>
+    <div class="form-row">
+      <div class="form-group" style="margin:0"><label class="form-label">科目</label><select class="form-select" id="sel-subject" onchange="onFilterChange()"><option value="">全部</option></select></div>
+      <div class="form-group" style="margin:0"><label class="form-label">年級</label><select class="form-select" id="sel-grade" onchange="onFilterChange()"><option value="">全部</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">段考</label><select class="form-select" id="sel-exam" onchange="onFilterChange()"><option value="">全部</option></select></div>
+    <div class="form-group">
+      <label class="form-label">單元（可多選，不選則全部）</label>
+      <div class="unit-grid" id="unit-grid"><span class="unit-chip all-chip active" onclick="toggleUnit('all',this)">全部單元</span></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">練習模式</label>
+      <div class="mode-row">
+        <button class="mode-btn active" onclick="setMode('new',this)">🔵 只出新題</button>
+        <button class="mode-btn" onclick="setMode('wrong',this)">🔴 錯題複習</button>
+        <button class="mode-btn" onclick="setMode('all',this)">📖 全部題目</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">題目數量</label>
+      <div class="slider-wrap">
+        <input type="range" id="q-slider" min="1" max="50" value="10" oninput="onSlider(this)">
+        <div class="slider-num" id="slider-val">10</div>
+      </div>
+      <div class="slider-hint" id="slider-hint">共 0 題，出 10 題</div>
+      <div class="priority-bar">
+        <div class="pitem"><div class="priority-dot" style="background:var(--blue)"></div>未答 <strong id="pb-new">0</strong></div>
+        <div class="pitem"><div class="priority-dot" style="background:var(--red)"></div>錯過 <strong id="pb-wrong">0</strong></div>
+        <div class="pitem"><div class="priority-dot" style="background:var(--green)"></div>答對 <strong id="pb-done">0</strong></div>
+        <span style="font-size:0.72rem;color:var(--muted);margin-left:4px">↑ 出題優先順序</span>
+      </div>
+    </div>
+    <button class="btn-start" id="start-btn" onclick="startQuiz()">開始測驗 ⚔️</button>
+  </div>
+  <div class="card">
+    <div class="section-title" style="margin-bottom:0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none" onclick="toggleUpload()">
+      <span>📂 更新題庫（上傳 xlsx）</span>
+      <span id="upload-toggle-icon" style="font-size:1.1rem;color:var(--muted)">＋</span>
+    </div>
+    <div id="upload-body" style="display:none;margin-top:12px">
+      <div class="upload-mode-row">
+        <button class="upload-mode-btn active" onclick="setUploadMode('merge',this)">🔗 合併更新</button>
+        <button class="upload-mode-btn" onclick="setUploadMode('replace',this)">🔄 完整替換</button>
+      </div>
+      <div class="upload-zone">
+        <input type="file" accept=".xlsx,.xls" onchange="handleUpload(this)">
+        <div class="upload-icon">📊</div>
+        <div class="upload-text">點擊上傳 <strong>xlsx 題庫</strong><br><span style="font-size:0.72rem">支援多 Sheet，每個 Sheet 為一個科目</span></div>
+      </div>
+      <div class="upload-msg" id="uploadMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="screen-quiz">
+  <button class="back-btn" onclick="confirmBack()">← 返回設定</button>
+  <div class="card">
+    <div class="quiz-topbar">
+      <span class="quiz-tag" id="quiz-tag">英文・段考</span>
+      <span class="quiz-timer" id="quiz-timer">00:00</span>
+    </div>
+    <div class="quiz-progress-row">
+      <span class="quiz-counter" id="quiz-counter">第 1 / 10 題</span>
+      <span class="pct-label" id="quiz-correct-rate">答對率 —</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div id="q-priority-badge"></div>
+    <div class="quiz-question" id="quiz-question"></div>
+    <div class="options-list" id="options-list"></div>
+    <div class="feedback" id="feedback">
+      <div class="fb-title" id="fb-title"></div>
+      <div class="fb-text" id="fb-text"></div>
+      <div class="fb-hint" id="fb-hint"></div>
+    </div>
+    <div class="quiz-actions">
+      <button class="btn-skip" id="btn-skip" onclick="skipQ()">跳過此題</button>
+      <button class="btn-next" id="btn-next" onclick="nextQ()" style="display:none">下一題 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screen-result">
+  <div class="card">
+    <div class="result-hero">
+      <div class="result-grade" id="result-grade">A</div>
+      <div class="result-pct" id="result-pct">正確率 0%</div>
+      <div class="result-title" id="result-title">測驗完成！</div>
+      <div class="result-sub" id="result-sub"></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><span class="stat-n g" id="res-correct">0</span><span class="stat-lbl">答對</span></div>
+      <div class="stat-box"><span class="stat-n r" id="res-wrong">0</span><span class="stat-lbl">答錯</span></div>
+      <div class="stat-box"><span class="stat-n b" id="res-skip">0</span><span class="stat-lbl">跳過</span></div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-re" onclick="showScreen('setup')">🔄 再來一次</button>
+      <button class="btn-outline" onclick="showScreen('wrongbook')">📖 查看錯題本</button>
+      <button class="btn-outline" onclick="exportWrongXLSX()">⬇️ 匯出錯題 xlsx</button>
+    </div>
+  </div>
+</div>
+
+<!-- WRONGBOOK -->
+<div class="screen" id="screen-wrongbook">
+  <button class="back-btn" onclick="showScreen('setup')">← 返回設定</button>
+  <div class="card">
+    <div class="wb-header">
+      <h2>🔴 錯題本</h2>
+      <div class="wb-actions">
+        <button class="wb-btn" onclick="exportWrongXLSX()">⬇️ 匯出 xlsx</button>
+        <button class="wb-btn danger" onclick="clearWrongBook()">🗑 清除</button>
+      </div>
+    </div>
+    <div id="wb-filter" style="margin-bottom:12px"></div>
+    <div id="wb-list"></div>
+    <div id="wb-practice-bar" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+      <button class="btn-start" onclick="startWrongPractice()" id="wb-practice-btn">開始練習所選錯題 ⚔️</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="screen" id="screen-leaderboard">
+  <button class="back-btn" onclick="showScreen('setup')">← 返回設定</button>
+  <div class="card">
+    <div class="lb-title-row">
+      <h2>🏆 排行榜</h2>
+      <button class="wb-btn" onclick="loadLeaderboard()">🔄 重新整理</button>
+    </div>
+    <div class="lb-me-bar">你的暱稱：<strong id="lb-my-name">—</strong>　<button style="background:none;border:none;color:var(--muted);font-size:0.75rem;cursor:pointer;text-decoration:underline;" onclick="changeNickname()">更改暱稱</button></div>
+    <div id="lb-list"><div class="lb-loading">載入中...</div></div>
+  </div>
+</div>
+
+</div>
+
+<!-- NICKNAME MODAL -->
+<div class="modal-overlay" id="nickname-modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">🏆 輸入你的挑戰者名稱！</div>
+    <div class="modal-sub">努力刷題，讓你的名字出現在排行榜上。<br>設定一次即可開始刷題，之後也可以自由更改~</div>
+    <input class="modal-input" id="nickname-input" type="text" maxlength="12" placeholder="取個帥氣的名字吧 😎（最多12字）" onkeydown="if(event.key==='Enter')saveNickname()">
+    <button class="modal-btn" onclick="saveNickname()">確認，開始刷題！⚔️</button>
+  </div>
+</div>
+
+<script>
+// ── 內建題庫 ──────────────────────────────
+const BUILTIN_DB = [{"no":"1","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"其「樂」融融／津津「樂」道","option_b":"榮辱「與」共／參「與」活動","option_c":"意境「空」靈／撥「空」參加","option_d":"切「中」時弊／「中」飽私囊","answer":"A","analysis":"","hint":""},{"no":"2","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列成語，何者用字完全正確？","option_a":"新新向榮","option_b":"月色皎潔","option_c":"家喻互曉","option_d":"松伯長青","answer":"B","analysis":"","hint":""},{"no":"3","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列文句中的「解」字，何者意思與「解衣欲睡」的「解」字相同？","option_a":"他慢慢將繩索上的結「解」開","option_b":"這道題目令人百思不得其「解」","option_c":"里長時常幫忙調「解」鄰里間的糾紛","option_d":"教練正在講「解」潛水時的安全須知","answer":"A","analysis":"","hint":""},{"no":"4","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列文句「　」中的詞語，何組意思前後相同？","option_a":"我「遭遇」了很多倒楣事／我很同情你的「遭遇」","option_b":"米飯愈「咀嚼」會愈甜／這篇文章值得多「咀嚼」","option_c":"他因苦思而整夜「輾轉」難眠／這是我「輾轉」得知的消息","option_d":"由於他的「慷慨」解囊，許多人因此受惠／他十分「慷慨」，將獎品與大家分享","answer":"D","analysis":"","hint":""},{"no":"5","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列文句「　」中的詞語，何者運用最恰當？","option_a":"這趟「仕途」沿路風景絕佳，旅客盡興而歸","option_b":"事關重大，請你把事情經過交代「清澈」","option_c":"他的散文自然「流暢」，獲得評審的青睞","option_d":"若要讓企業能「雋永」經營，執行長必須具備遠見與執行力","answer":"C","analysis":"","hint":""},{"no":"6","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列文句「　」中的成語，何者運用最恰當？","option_a":"他們兩人相識十多年卻未有交集，因一次合作而成為「總角之交」","option_b":"他們因志趣相同而無所不談，成為「金蘭之交」","option_c":"他們甘願為彼此赴湯蹈火的情義，堪稱「泛泛之交」","option_d":"他們是從小一起長大的「忘年之交」，情如手足","answer":"B","analysis":"","hint":""},{"no":"7","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列選項「　」中的字，何組詞性前後相同？","option_a":"解衣「欲」睡／無「欲」則剛","option_b":"「尋」張懷民／這塊石頭非比「尋」常","option_c":"「步」於中庭／走一「步」，算一步","option_d":"何「處」無竹柏／一無是「處」","answer":"D","analysis":"","hint":""},{"no":"8","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「月色入戶，欣然起行。」這兩句話前後具有原因和結果的關係，下列選項，何者與之相同？","option_a":"江山易改，本性難移","option_b":"何夜無月？何處無竹柏","option_c":"舉杯邀明月，對影成三人","option_d":"不畏浮雲遮望眼，自緣身在最高層","answer":"D","analysis":"","hint":""},{"no":"9","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列文句，何者說明了作者夜遊的動機？","option_a":"月色入戶，欣然起行","option_b":"念無與樂者，遂至承天寺，尋張懷民","option_c":"庭下如積水空明，水中藻荇交橫，蓋竹柏影也","option_d":"但少閑人如吾兩人耳","answer":"A","analysis":"","hint":""},{"no":"10","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「庭下如積水空明，水中藻荇交橫，蓋竹柏影也。」這段文字主要在描寫下列何者？","option_a":"水中的景物","option_b":"水中的倒影","option_c":"竹柏的外形","option_d":"月夜的庭景","answer":"D","analysis":"","hint":""},{"no":"11","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「何夜無月？何處無竹柏？但少閑人如吾兩人耳！」根據這段文字，下列何者是作者的感慨？","option_a":"工作忙碌，以致精神不濟","option_b":"人常為名利奔波，無心欣賞美景","option_c":"景色平凡無奇，缺乏吸引力","option_d":"世人俗不可耐，無法共賞平凡中的偉大","answer":"B","analysis":"","hint":""},{"no":"12","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「但少閑人如吾兩人耳！」這句話的言外之意不包含下列何者？","option_a":"不受名利羈絆，保持心境的開適，優遊於天地之間","option_b":"被貶至黃州，成為官卑事少、名副其實的「閑人」","option_c":"只有整天無所事事的人，才能領略閒情之美","option_d":"勉勵自己忘懷得失，放寬心享受生活情趣","answer":"C","analysis":"","hint":""},{"no":"13","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"蘇軾被貶至黃州後，寫下記承天夜遊一文，文中可看出他當時的心境為何？","option_a":"忘懷得失，曠達灑脫","option_b":"懷才不遇，抑鬱難平","option_c":"人生苦短，如夢初醒","option_d":"強顏歡笑，故作瀟灑","answer":"A","analysis":"","hint":""},{"no":"14","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「庭下如積水空明，水中藻荇交橫，蓋竹柏影也。」根據這段文字，下列說明何者正確？","option_a":"水面上的藻荇倒影交錯，呈現朦朧之美","option_b":"以「水」比喻月光，描寫月光如水的景象","option_c":"藻荇與竹柏隨風搖曳，表現了夜晚的清涼","option_d":"以「竹柏」比喻藻荇，描寫植物錯落之美","answer":"B","analysis":"","hint":""},{"no":"15","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"在記承天夜遊一文中，作者藉由對「月光」與「竹柏」的描寫，暗喻個人胸襟的光明與堅貞，屬於「藉景抒情」的寫作手法。下列詩句，何者也採用了「藉景抒情」的寫作手法？","option_a":"千山鳥飛絕，萬徑人蹤滅","option_b":"白日依山盡，黃河入海流","option_c":"綠樹村邊合，青山郭外斜","option_d":"孤帆遠影碧山盡，唯見長江天際流","answer":"D","analysis":"","hint":""},{"no":"16","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"蘇軾在錢塘為官時，李頎請來一幅畫，畫上題了一首詩。蘇軾看過後，回贈兩句詩：「詩句對君難出手，雲泉勸我早抽身。」由此可看出他對李頎的評價為何？","option_a":"極度讚賞","option_b":"不置可否","option_c":"不以為然","option_d":"徒有其名","answer":"A","analysis":"","hint":""},{"no":"17","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「生命雖是上蒼之賜，但美麗的生活卻是智慧所賜。」根據這句話，「美麗的生活」應來自下列何者？","option_a":"擁有引人注目的美麗外貌","option_b":"住在遠離塵囂的地方","option_c":"懂得在生活中調適心境","option_d":"積極投身於工作中","answer":"C","analysis":"","hint":""},{"no":"18","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「近年在大陸遊山玩水，發現倘不催促時辰，樂意一個鎮接一個鎮的停玩玩，竟可以像武俠小說中所寫的飄灑自在。譬似這一日到了某鎮，隨見一家飯館，樓欄之下，一片湖光山色，如此好景，真捨不得一人獨擁。顧盼左右，然總是見不著一個像自己這樣來自遠方的人。」根據這段文字，可知作者在旅程中感受到「飄灑自在」的原因為何？","option_a":"旅遊時間充裕","option_b":"能獨自遊賞祕境","option_c":"身邊有知心好友的陪伴","option_d":"景點沒有過多遊客干擾","answer":"A","analysis":"","hint":""},{"no":"19","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「爬山的好處，舉凡增強心肺功能、加強肌力、肌耐力，鍛鍊身體平衡與協調，吸收芬多精、負離子，還能讓人心情沉澱和平靜，保持健康的年輕身體。壞處在於爬山容易造成扭傷、拉傷等運動傷害，對脊椎和膝關節造成潛在威脅，亦容易誘發心血管疾病。平實而論，爬山的好處遠遠超過可能的壞處，在復健科的病人中，爬山愛好者罹患退化性關節炎的比率也沒有比不爬山的人來得高。」下列敘述，何者不符合這段文字的觀點？","option_a":"爬山不容易誘發心血管疾病","option_b":"爬山對身體與心理皆有益","option_c":"肯定爬山對健康利大於弊","option_d":"爬山可能導致運動傷害","answer":"A","analysis":"","hint":""},{"no":"20","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「蘇軾有一位好友罹才長老，有一次因為窗前松樹被風吹斷而難過，寫下『龍枝已逐風雷變，減卻虛齋半日涼』這兩句詩。蘇軾於是接寫『天愛禪心圓且潔，故添明月伴清光』。」根據蘇軾續詩的內容，他想對好友傳達下列何種訊息？","option_a":"好好修行，要像明月一樣照耀世人","option_b":"要能看淡得失，才有資格擔負長老的重任","option_c":"松枝折斷反能看清楚天上明月的光芒，凡事不妨寬心以對","option_d":"根據上天的指示，像折斷的松枝一樣把自己奉獻給世間","answer":"C","analysis":"","hint":""},{"no":"21","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「廉叔季之世當方圓並用。」（菜根譚）這段文字的含義，與下列何者最相近？（注釋：叔季：衰亂窮乏的末世）","option_a":"隨波逐流才能安身立命","option_b":"要做好官，為人須先力求正直","option_c":"在官場上要懂得見風轉舵，才能平步青雲","option_d":"依據不同時勢而採取不同的處世之道","answer":"D","analysis":"","hint":""},{"no":"22","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「吾上可陪玉皇大帝，下可以陪卑田院乞兒，眼前天下無一個不好人。」（蘇軾）根據這段話，蘇軾與人交往相處的心態和下列何者最相近？","option_a":"別有居心","option_b":"化敵為友","option_c":"善與人和","option_d":"擇交而友","answer":"C","analysis":"","hint":""},{"no":"23","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"下列詩句，何者描寫的季節與「六出飛花入戶時」相同？","option_a":"迴望溢城遠，西風吹荻花","option_b":"千株桃杏參差發，想見花時人都憩","option_c":"月明船笛參差起，風定池蓮自在香","option_d":"飄蕭北風起，皚雪紛滿庭","answer":"D","analysis":"","hint":""},{"no":"24","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「某以愚暗獲罪，謫居窮僻，咎自己招，無足言者，但波及左右，為恨殊深。寓居去江無十步，風濤煙雨，曉夕百變，江南諸山在几席，此幸未始有也。」作者藉由這段文字所傳達的含義，不包含下列何者？","option_a":"對波及他人感到憾恨","option_b":"自嘲不懂得欣賞美景","option_c":"感嘆被貶是咎由自取","option_d":"敘述貶謫生活的樂事","answer":"B","analysis":"","hint":""},{"no":"25","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒A卷","question":"「唯江上之清風，與山間之明月，耳得之而為聲，目遇之而成色，取之無禁，用之不竭。是造物者之無盡藏也，而吾與子之所共適。」（蘇軾）根據這段文字，下列何者與作者想要表達的意思最相近？","option_a":"自然美景隨時可能會消失","option_b":"清風明月必須耗費心思求得","option_c":"自然蘊藏豐富的美麗風光，供人盡情欣賞","option_d":"只有收到造物者邀請的人，才能享受這片美景","answer":"C","analysis":"","hint":""},{"no":"26","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"「鋪」路／床「鋪」","option_b":"琢「磨」／消「磨」","option_c":"「彈」弓／「彈」性","option_d":"資「質」／人「質」","answer":"B","analysis":"","hint":""},{"no":"27","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「運動競賽的裁判必須公正無私，遇到爭議的狀況要主動□間並了解過程，不可□情偏袒，而做出不公的判決。」句中缺空處，依序宜填入下列何組字？","option_a":"詢／殉","option_b":"絢／旬","option_c":"殉／詢","option_d":"詢／徇","answer":"D","analysis":"","hint":""},{"no":"28","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列文句中的「羅」字，何者意思與「網羅」的「羅」字相同？","option_a":"她自知時日無多，故將自己想做的事「羅」列出來","option_b":"那家科技公司「羅」致了多名優秀的電腦工程師","option_c":"這家百貨公司販賣的商品真是包「羅」萬象","option_d":"綾「羅」綢緞堆滿房間，卻總是缺一件合意的","answer":"B","analysis":"","hint":""},{"no":"29","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列文句「　」中的詞語經替換後，何者文意改變？","option_a":"曉風希望能「彌補」過去犯下的過錯／替補","option_b":"大多數的父母都「指望」孩子飛黃騰達／希望","option_c":"輸掉比賽的心亞並不「氣餒」／洩氣","option_d":"戒指是怎麼不翼而飛的？大家都感到「迷惑」／迷惘","answer":"A","analysis":"","hint":""},{"no":"30","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列文句「　」中的成語，何者運用正確？","option_a":"他在一場國際賽事中「嶄露頭角」，爾後屢創佳績","option_b":"他無私分享個人的成功經驗，令學員「嗤之以鼻」","option_c":"中華隊在球場上擊敗呼聲很高的日本隊，實在太「民怨沸騰」了","option_d":"說到傷心往事，眼淚便「脫穎而出」","answer":"A","analysis":"","hint":""},{"no":"31","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列選項「　」中的量詞，何者使用最恰當？","option_a":"一「縷」明月","option_b":"一「枚」海報","option_c":"一「支」軍隊","option_d":"一「幢」鋼琴","answer":"C","analysis":"","hint":""},{"no":"32","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列文句，何者與「第一個到場，最後一個離開」一句相同，皆用了映襯修辭技巧？","option_a":"得意莫歡欣，失意莫苦惱","option_b":"青春是挽不回的水，轉眼消失在指間","option_c":"我的日子滴在時間的流裡，沒有聲音，也沒有影子","option_d":"這個世界，究竟有什麼是永久的，又有什麼是值得認真的呢","answer":"A","analysis":"","hint":""},{"no":"33","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「我多麼希望我的鋼琴能夠彈得跟你一樣好。」這句話的語氣，與下列何者相同？","option_a":"我有你這般呼風喚雨的能力，那該多好","option_b":"其恕乎！己所不欲，勿施於人","option_c":"無論怎麼難看的樣子，還是有人喜歡，所以不怕寶不出去","option_d":"倘若你夢中看見一隻很小的白船兒，不要驚訝它無端入夢","answer":"A","analysis":"","hint":""},{"no":"34","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列文句「　」中的連詞，何者運用錯誤？","option_a":"「如果」這次你能幫我，我「就」會答應你的任何要求","option_b":"他失敗後「不但」不灰心，「反而」更努力","option_c":"他「當然」不能排除嫌疑，「所以」他有不在場證明","option_d":"「即使」出人頭地必須靠著運氣，「但是」沒有耕耘也不會有收穫","answer":"C","analysis":"","hint":""},{"no":"35","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「如果妳有一天練琴六到八個小時，並且心無旁騖地苦練許多年，妳的願望可能就會實現。」魯賓斯坦說這段話，主要想表達下列何者？","option_a":"只要專心想著願望，就能美夢成真","option_b":"立定高遠目標，才不會讓努力白費","option_c":"時機過了才開始學習，難努力而難成","option_d":"要持之以恆的苦練，才有成功的機會","answer":"D","analysis":"","hint":""},{"no":"36","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「如果沒有苦練，那即使有再高的天分，也難以開花結果。」這句話主要在說明什麼道理？","option_a":"人之所以痛苦，在於追求錯誤的東西","option_b":"後天的努力才是決定成功與否的主要因素","option_c":"失敗是堅忍的最後考驗","option_d":"一個人的價值在於他的才華，而不在他的衣飾","answer":"B","analysis":"","hint":""},{"no":"37","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「苦練沒有什麼指望的事情，到頭來也許只是白費心血。這當然有部分的真實性，不過世事往往有出人意表者。」這段文字的含義，與下列何者最相近？","option_a":"應衡量成功的機會後再付出努力","option_b":"透過苦練能夠創造成功的機會","option_c":"苦練不能為人生帶來指望","option_d":"訂定人生目標只是白費心機","answer":"B","analysis":"","hint":""},{"no":"38","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「由於平日的苦練，再加上身高助勢，使他如虎添翼，而被北卡羅萊納大學籃球隊網羅，為他日後踏上的職籃錨路。」根據這段文字，喬丹最終能被網羅進球隊的原因，不包含下列何者？","option_a":"他人的賞識","option_b":"自身的態度","option_c":"隊友的協助","option_d":"充足的準備","answer":"C","analysis":"","hint":""},{"no":"39","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「如果喬丹要等到自己長得『夠高』，才加緊練習球技，那可能為時已晚。」這句話的含義為何？","option_a":"沒有充分準備的話，好機會只會平白流失","option_b":"凡事欲速則不達，時機成熟比較容易成功","option_c":"等待機會是愚蠢的，而掌握機會也很困難","option_d":"機會每個人都有，但要配合天時地利人和","answer":"A","analysis":"","hint":""},{"no":"40","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"音樂家與職籃巨星一文是屬於「並列關係」的雙題文章，下列何者與之相同？","option_a":"勤與懶","option_b":"耕耘與收穫","option_c":"電影與小說","option_d":"快與慢","answer":"C","analysis":"","hint":""},{"no":"41","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"下列俗諺，何者說明了勤勞的重要？","option_a":"人勤地不懶","option_b":"百足之蟲，死而不僵","option_c":"比上不足，比下有餘","option_d":"兵來將擋，水來土掩","answer":"A","analysis":"","hint":""},{"no":"42","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「凡自滿於其所作為者，已達其事業的頂端，再無進步的可能。」這句話的含義，與下列何者最相近？","option_a":"人生大病，只是一個傲字","option_b":"每朵烏雲背後都有陽光","option_c":"勝利屬於克服絕境的人","option_d":"動勤換取黃金的人","answer":"A","analysis":"","hint":""},{"no":"43","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「別看這把斧頭細小，只要多用點力，多砍幾下，就算是最堅硬的樹木，最後也會倒下。」這段文字的含義，與下列何者最相近？","option_a":"逆水行舟，不進則退","option_b":"機不可失，時不再來","option_c":"大處著眼，小處著手","option_d":"駑馬十駕，功在不舍","answer":"D","analysis":"","hint":""},{"no":"44","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「據說美國職籃球星柯比．布萊恩在接受記者訪問，談到他球生生涯時，他告訴記者：『你見過凌晨四點的洛杉磯嗎？我見過，就只剩下滿天的繁星跟籃球空入網的聲音陪伴著我。』」根據這段文字，「凌晨四點的洛杉磯」所代表的含義為下列何者？","option_a":"布萊恩常為了準備比賽而失眠","option_b":"布萊恩在睡夢中仍離不開籃球","option_c":"布萊恩會在大清早起床練球","option_d":"布萊恩總是與隊友在深夜練球","answer":"C","analysis":"","hint":""},{"no":"45","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「如果你希望養成的路上，不要一開始就遭遇持不下去的窘境，就應該＿＿＿＿，像是只規定自己每天讀一個小時英文，其餘選項都先捨棄。唯有先不斷重複單一行為，才容易將行為模式化，最終成為習慣。」根據文意，句中畫線處填入下列何者最恰當？","option_a":"與同伴多多交流","option_b":"訂出超越自我能力的目標","option_c":"好好決定出一個最有效的行動","option_d":"堅持既有的習慣","answer":"C","analysis":"","hint":""},{"no":"46","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「沒有人能夠完整預測自己的人生腳本，但是我相信上帝在我們的人生腳本中，特別是轉彎處，放了許許多多的空白頁，要我們好好的用心寫上去。」這段文字的主旨為何？","option_a":"命運早已注定，難以改變","option_b":"人生需要努力，更需要運氣","option_c":"人生應追求刺激，勇於面對改變","option_d":"踏實努力的經營人生","answer":"D","analysis":"","hint":""},{"no":"47","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「不奮發，則心日頹靡；不檢束，則心日恣肆。」（朱熹）這句話旨在勸誡下列哪一種人？","option_a":"量小氣窄","option_b":"玩日愒歲","option_c":"得寸進尺","option_d":"別出心裁","answer":"B","analysis":"","hint":""},{"no":"48","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「沒有腳踏實地的理想，全部是騙人誤己□沒有經濟基礎的浪跡天涯，全部是空談□你為你的野心，做過什麼努力呢□」句中缺空處依序應填入下列何組標點符號最恰當？","option_a":"：。！","option_b":"；。？","option_c":"——　——。","option_d":"；；？","answer":"B","analysis":"","hint":""},{"no":"49","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「孔子曰：『君子不可以不學。』子路曰：『南山有竹，弗揉自直，斬而射之，通於犀革，又何學為乎？』孔子曰：『括而羽之，鏃而礪磨之，其入不益深乎？』」根據這段文字，下列何者最接近孔子的觀點？","option_a":"經由學習能夠使自己取得進步","option_b":"順應事物的本質，才能使其發揮最大功效","option_c":"每個人都有不同的學習方法","option_d":"人是否能成材將受到個人資質的限制","answer":"A","analysis":"","hint":""},{"no":"50","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒A卷","question":"「逃避現實，並不是解決問題的辦法，而是製造另一個問題的開始。」這句話的含義，與下列何者最相近？","option_a":"面對問題才可能解決問題","option_b":"機會是給那些已經準備好的人，而不是正在準備的人","option_c":"人生最終的價值在於覺醒和思考，而非只在於求生存","option_d":"人生追尋的是心靈寧靜和簡單快樂","answer":"A","analysis":"","hint":""},{"no":"51","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"刊「載」／「載」歌載舞","option_b":"「創」業／「創」傷","option_c":"「相」干／「相」機行事","option_d":"「掙」錢／「掙」扎","answer":"A","analysis":"","hint":""},{"no":"52","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句，何者用字完全正確？","option_a":"葬禮將於中午舉行，請各位穿戴整齊並準時抵達會場","option_b":"他壓溢內心的痛苦情緒，不讓自己在眾人面前失態","option_c":"近幾年來，夏天玩海上拖逸傘成為時興的娛樂活動","option_d":"本飯店服務周到，是各國名人的下榻首選","answer":"D","analysis":"","hint":""},{"no":"53","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句中的「於」字，何者意思與「得之於人者太多，出之於己者太少」的「於」字相同？","option_a":"「於」心不忍","option_b":"千里之行，始「於」足下","option_c":"喜怒不形「於」色","option_d":"己所不欲，勿施「於」人","answer":"B","analysis":"","hint":""},{"no":"54","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句「　」中的詞語經替換後，何者文意不變？","option_a":"犯下「滔天」大罪，他開始了亡命天涯的生活","option_b":"這間店的裝潢頗為「落伍」／低調","option_c":"高中時我曾經「瀏覽」過道德經／鑽研","option_d":"教授退休之後，許多「故友」紛紛前來致意／舊交","answer":"D","analysis":"","hint":""},{"no":"55","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句「　」中的成語，何者運用錯誤？","option_a":"許多大俠相扶助，你的大恩大德，小弟「感激涕零」","option_b":"鄭板橋以「獨善其身」的書法──六分半書馳名各地","option_c":"父母總告誡我們：要愛惜糧食，不可「暴殄天物」","option_d":"我們要效法愛因斯坦「功成不居」的美德","answer":"B","analysis":"","hint":""},{"no":"56","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句「　」中的詞語，何者運用正確？","option_a":"他這個人向來「感恩」，慣用直覺行動，常因缺乏理性而把事情搞壞","option_b":"跨年晚會的人潮散去後，一位老人辛勤的收拾環境，令人「感佩」","option_c":"我一點點的煩惱，只要能「感嘆」到神明傳達的旨意，就迎刃而解了","option_d":"她常為了小事「感化」，終日愁眉不展","answer":"B","analysis":"","hint":""},{"no":"57","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句，何者沒有冗詞贅字？","option_a":"老師的上課方式生動有趣，學生皆都踴躍舉手發問","option_b":"餐廳廁所所位置的標示不明，客人紛紛不斷走錯方向","option_c":"導遊竟不顧團員未到齊，就假裝開始前往下一個景點","option_d":"想在茫茫人海中找到她的蹤跡，希望十分渺茫","answer":"D","analysis":"","hint":""},{"no":"58","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「今天不要忘了，可別太快開動啊！」這句話的語氣與下列何者相同？","option_a":"咦！再說一次你也不會懂","option_b":"唉！早知道就不買這件衣了","option_c":"拜你所賜，今天大夥兒都挨罵了","option_d":"你深夜獨自回家要小心，不要走陰暗的小巷","answer":"D","analysis":"","hint":""},{"no":"59","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句，何者沒有運用映襯修辭技巧？","option_a":"得之於人者太多，出之於己者太少","option_b":"最沉重，也是最甜蜜的負荷","option_c":"新綠的枝子頂皮的張開翅膀，托著嬌豔的花朵","option_d":"創業的人都會自然而然的想到上天，而敗家的人卻無時不想到自己","answer":"C","analysis":"","hint":""},{"no":"60","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「我曾給周倉畫上眼鏡，給關平戴上鬍子，祖母的話，老天爺也者，我覺得是既多餘，又落伍的。」這段文字主要在說明下列何者？","option_a":"作者反對迷信，對祖母的話不以為然","option_b":"祖母看待作者的淘氣行為，有種子不可教之感","option_c":"作者雖然表面反對偶像，但內心仍深信老天爺","option_d":"作者小時候很頑皮，所以祖母以老天爺的話來告誡他","answer":"A","analysis":"","hint":""},{"no":"61","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「越是真正做過一點事，越是感覺自己的貢獻之渺小。」這句話的含義，與下列何者最相近？","option_a":"打破成規，新世界才能出現","option_b":"最可怕的敵人，就是沒有堅強的信念","option_c":"一片樹葉不會枯萎，除非有整棵樹的默許","option_d":"微小的知識使人驕傲，豐富的知識使人謙遜","answer":"D","analysis":"","hint":""},{"no":"62","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「無論什麼事，不是需要先人的遺愛與遺產，即是需要眾人的支持與合作。」下列何者最符合這句話的含義？","option_a":"一日之所需，百工斯為備","option_b":"上帝關了一扇門，必會為你開另一扇窗","option_c":"對物要珍惜，對事則要盡心","option_d":"人生的苦惱，不在擁有太少，而在奢望太多","answer":"A","analysis":"","hint":""},{"no":"63","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「創業的人都會自然而然的想到上天，而敗家的人卻無時不想到自己。」根據這句話，下列敘述何者正確？","option_a":"創業成功的人都是得力於上天","option_b":"創業不容易，因此必須企盼上天成全","option_c":"失敗者因未受上天眷顧，於是自暴自棄，怨天尤人","option_d":"創業者往往能夠體悟「得之於人者太多」的道理，所以心存感激","answer":"D","analysis":"","hint":""},{"no":"64","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「祖父每年在風裡雨裡的咬牙，祖母每年在茶裡飯裡的自苦，他們明明知道要滴下眉毛上的汗珠，才能撿起田中的麥穗，而為什麼要謝天？」根據這段文字，作者描繪出的祖父母形象最接近下列何者？","option_a":"剛毅木訥，豁達大度","option_b":"寬以待人，嚴以律己","option_c":"勤勞儉樸，感恩惜福","option_d":"按部就班，同甘共苦","answer":"C","analysis":"","hint":""},{"no":"65","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列文句，何者表現出謙遜不居功的態度？","option_a":"今天不要忘了，可別太快開動啊","option_b":"每當冬夜，我們一大家人圍著個大圓桌吃飯","option_c":"這種奇怪的心理狀態，一直是我心中的一個謎","option_d":"感謝同事朋友貝索斯的時相討論","answer":"D","analysis":"","hint":""},{"no":"66","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「用一個大圓圈代表我所學到的知識，但是圓圈之外那麼多的空白，對我來說，就意味著無知。」（愛因斯坦）這段話提醒人應以下列何種態度處世？","option_a":"自命不凡","option_b":"外圓內方","option_c":"謙沖自牧","option_d":"飲水思源","answer":"C","analysis":"","hint":""},{"no":"67","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「如果我們是橡樹，就以濃蔭覆蓋大地；如果我們是小草，就為踏前增加綠意。」關於這段話的解讀，下列何者正確？","option_a":"天生我才必有用，人應有服務奉獻的情操","option_b":"大自然的美景中，橡樹與小草皆不可或缺","option_c":"縱使身分卑微如小草，只要努力也會成功","option_d":"萬物在宇宙間雖有高下優劣之分，仍不可輕視自己","answer":"A","analysis":"","hint":""},{"no":"68","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「付出愛心後要懂得感恩，懂得縮小自己。」關於這段話的解讀，下列何者最為適當？","option_a":"施恩時應保持謙卑","option_b":"受人恩惠不能忘記","option_c":"付出行動要量力而為","option_d":"成功時要感謝他人","answer":"A","analysis":"","hint":""},{"no":"69","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「我們因受某人幫助而愛他，遠不如我們因幫助某人而愛他。」這句話的含義可用下列何者說明？","option_a":"飲水思源","option_b":"己所不欲，勿施於人","option_c":"助人為快樂之本","option_d":"機生活之美","answer":"C","analysis":"","hint":""},{"no":"70","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"（甲）靜坐常思己過，閒談莫論人非（乙）一針補得及時，勝過事後縫九針（丙）人誰無過？過而能改，善莫大焉（丁）被同一塊石頭絆倒兩次，是一種恥辱。下列何者最可能是這篇文章的主題？","option_a":"忙與盲","option_b":"反省和改過","option_c":"凡事靠自己","option_d":"珍惜青春年少","answer":"B","analysis":"","hint":""},{"no":"71","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「伍子胥等過瀨水之上，乃長太息曰：『吾嘗飢於此，乞食於一女子，女子飼我。今欲報以百金，而不知其家。』乃投金水中而去。」根據這段文字，下列關於伍子胥的敘述何者正確？","option_a":"曾在瀬水向女子借錢","option_b":"在瀬水邊隱居躬耕","option_c":"曾在瀬水邊向女子討飯","option_d":"因不知女子住處而將百金帶回","answer":"C","analysis":"","hint":""},{"no":"72","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「有妍必有醜為之對，我不誇妍，誰能醜我？有潔必有汙為之仇，我不好潔，誰能汙我？」（菜根譚）根據這段文字，下列敘述何者正確？","option_a":"過於孤高自許，可能會遭到他人批評","option_b":"勿過於要求他人，別人也就不會要求你","option_c":"自信來自於自我肯定，而非由他人給予","option_d":"標準訂太高卻達不到，容易成為被攻擊的目標","answer":"A","analysis":"","hint":""},{"no":"73","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"下列詩句何首歌詠的對象，何者為關羽？","option_a":"出師一表真名世，千載誰堪伯仲間","option_b":"千秋冤獄莫須有，百戰忠魂歸去來","option_c":"一騎絕塵走千里，五關斬將震坤乾","option_d":"范增力盡無施處，路到烏江君自知","answer":"C","analysis":"","hint":""},{"no":"74","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「無論在什麼時候，永遠不要以為自己已經知道了一切，不管人家對你評價多麼高，你總要有勇氣對自己說：『我是個毫無所知的人。』」這段文字強調為人處世應有下列何種美德？","option_a":"以退為進","option_b":"知足常樂","option_c":"謙虛為懷","option_d":"不欺暗室","answer":"C","analysis":"","hint":""},{"no":"75","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒A卷","question":"「以真實肝膽待人，事雖未必成功，日後人必見我之肝膽。以許偽心腸處事，人即一時受惑，日後人必見我之心腸。」（格言聯璧）這段文字指出待人處事應如何？","option_a":"不卑不亢","option_b":"坦誠無偽","option_c":"以和為貴","option_d":"投其所好","answer":"B","analysis":"","hint":""},{"no":"76","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"衣「著」／「著」色","option_b":"「散」步／一盤「散」沙","option_c":"「供」應／「供」奉神明","option_d":"哽「咽」不已／招住「咽」喉","answer":"A","analysis":"","hint":""},{"no":"77","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句，何者用字完全正確？","option_a":"新婚的他沉藏不住笑意，洋溢幸福之感","option_b":"雙方狹路相逢，互不相讓，氣氛十分緊張","option_c":"奶奶衣櫃裡的舊提袋，放著省吃儉用存下來的積蓄","option_d":"他做任何事都遲疑不覺，難怪總是錯失良機","answer":"C","analysis":"","hint":""},{"no":"78","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列選項中的「邁」字，何者意思與「肥胖年邁」的「邁」字相同？","option_a":"身體衰「邁」","option_b":"豪放「邁」俗","option_c":"超「邁」絕倫","option_d":"「邁」步向前","answer":"A","analysis":"","hint":""},{"no":"79","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句「　」中的詞語，何者運用最恰當？","option_a":"聽眾「陶醉」在悠揚的樂聲中","option_b":"他今日不同以往，「準時」到班","option_c":"兩臺輪車互相「養撞」，引起路人圍觀","option_d":"個性「拮据」的他不善於表達想法","answer":"A","analysis":"","hint":""},{"no":"80","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「最近常有不明人士在大樓外□□□□，讓居民感到不安。」句中缺空處應填入下列何者最恰當？","option_a":"浪子回頭","option_b":"焦頭爛額","option_c":"齊頭並進","option_d":"探頭探腦","answer":"D","analysis":"","hint":""},{"no":"81","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列選項「　」中的量詞，何者使用錯誤？","option_a":"一「級」石階","option_b":"一「尊」神殿","option_c":"一「客」冰淇淋","option_d":"一「幅」水彩畫","answer":"B","analysis":"","hint":""},{"no":"82","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句，何者運用了類疊修辭技巧？","option_a":"那天清晨有點陰霾，不像初春的天氣","option_b":"她吃驚地拿著小黃花，臉上飛過一陣紅暈","option_c":"我沒有時間流浪，也沒有時間悲傷","option_d":"而那頭銀髮是我在春天在希臘旅行，捕捉到的最美麗的一幅風景","answer":"C","analysis":"","hint":""},{"no":"83","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句，何者有語病？","option_a":"下班後拖著沉重的腳步，緩緩走向捷運站","option_b":"到了月底，生活總有些拮据，常以泡麵果腹","option_c":"小明的生活性的探出頭來，露出蓋藏的神色","option_d":"那天早晨外頭相當陰霾，窗外的景色歷歷在目","answer":"D","analysis":"","hint":""},{"no":"84","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句，何者用字最為精簡？","option_a":"那附近任何丘不相關的事物充滿好奇","option_b":"那是一片美得叫人嚥不過氣的沙灘","option_c":"這本小說是世上少見罕有的作品","option_d":"學者衝著黑熊的足跡行蹤，希望找到更多資料","answer":"B","analysis":"","hint":""},{"no":"85","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"下列文句，何者最能看出老太太對周遭事物充滿好奇？","option_a":"她蹣跚著走在我前面，我已經伸手交給她這份禮物","option_b":"她顯得有些手足無措，在那個舊袋子裡翻了半天，找到薄荷軟糖給我","option_c":"她乍靜下來，恢復了笑容，珍惜地將薄荷糖棒折了半條給我","option_d":"她沒有時間流淚，也沒有時間悲傷","answer":"A","analysis":"","hint":""},{"no":"86","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「我陪她爬上狹窄的石階去看阿波羅神殿。後面的人不耐煩地催促進行團遊線的老太太，她其實是聽到了，卻假裝不知道，紅著臉努力著往上走，一步一步往上走。」這段文字勾勒出老太太的何種形象？","option_a":"包容他人無的放矢的雅量","option_b":"老當益壯的健康體態","option_c":"因隨處處境而手足無措","option_d":"努力不懈的逐夢精神","answer":"D","analysis":"","hint":""},{"no":"87","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「中午她還是沒有吃飯。但是從袋裡拿出幾片乾麵包和一顆橙，安靜地嚼了起來。」老太太這麼做的原因為何？","option_a":"不想花費太多時間用餐","option_b":"不喜歡與他人一起吃飯","option_c":"節省旅途開銷","option_d":"旅館供應的餐食不合胃口","answer":"C","analysis":"","hint":""},{"no":"88","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「我拿出一卷中文音樂卡帶送她，不可抑遏的淚水從她的老花眼鏡背後潸潸流下。」文中老太太流淚的原因為何？","option_a":"一圓收藏中文卡帶的夢想","option_b":"受音樂悲傷的曲調所影響","option_c":"被作者的溫暖情意感動","option_d":"想起近去的親人","answer":"C","analysis":"","hint":""},{"no":"89","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「每當下雨天、冬天下雪的時候，我會坐在老房子的窗邊，看著一張張春天旅行時的照片，於是所有的回憶就全都回來了。……年輕人，我沒有時間流淚，也沒有時間悲傷，這就是我的哲學！」下列何者最能說明老太太的生活哲學？","option_a":"以不同角度看待世界","option_b":"保持樂觀開朗，享受人生","option_c":"積極研究旅行的意義","option_d":"透過旅遊照片思考人生","answer":"B","analysis":"","hint":""},{"no":"90","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"在另一個春天一文中，「另一個春天」是作者在遍覽山光水色之外，所捕捉到的何種風景？","option_a":"老太太對異國文化的尊重","option_b":"老太太對人性的剖析","option_c":"老太太對生命的熱情","option_d":"老太太對旅行的憧憬","answer":"C","analysis":"","hint":""},{"no":"91","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「人之所以愛旅行，不是為了抵達目的地，而是為了享受旅途中的種種樂趣。」（歌德）這段文字的含義，與下列何者最相近？","option_a":"凡事都要付出相當的代價","option_b":"親眼所見比耳聞更真實","option_c":"過程比結果還要重要","option_d":"逆境使人更堅強","answer":"C","analysis":"","hint":""},{"no":"92","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「這世界若沒有愛你的心與你愛的心，那你不過是一粒飄蕩在宇宙中的塵埃。」（紀伯倫）這句話的含義，與下列何者最相近？","option_a":"愛既不占有，也不被占有","option_b":"唯愛人者，人恒愛之","option_c":"愛為美德的種子","option_d":"愛可以讓人感受存在的意義","answer":"D","analysis":"","hint":""},{"no":"93","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「『究竟是選擇離開部落困難，還是選擇回來比較困難？』我問部落裡的一位律師Fidel，他從十三歲起就被送到加州去讀書，一直到大學畢業為止，在美國各地幾乎都跑遍了以後，他決定選擇回到部落來。原本沉默寡言的Fidel，打開話匣子訴說他自己如何經歷一番漫長的調適，才再度適應部落的嚴峻生活。」根據文意推論，Fidel的回答最可能是下列何者？","option_a":"離開比較困難","option_b":"回來比較困難","option_c":"兩者各有難處","option_d":"兩者不能比較","answer":"B","analysis":"","hint":""},{"no":"94","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「白頭雖老赤心存。」（杜甫）這句詩的含義為何？","option_a":"白髮是擁有智慧的象徵","option_b":"善意的諫言使人充滿希望","option_c":"過度天真將蒙蔽人心","option_d":"年雖老，仍存忠誠之心","answer":"D","analysis":"","hint":""},{"no":"95","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「羅馬的知名景點西班牙廣場，是經典電影羅馬假期拍攝的地點。知名藝人偕妻子到此地旅遊，其妻子在社群網站分享她坐在階梯上的照片，卻引起網友批評。原來羅馬政府為了保護這個歷史悠久的古蹟，立法禁止坐在階梯上，也不能在此飲食。」根據這則報導，下列敘述何者正確？","option_a":"為保存羅馬假期的拍攝景點，當地政府禁止遊客進入西班牙廣場","option_b":"隨意在社群網站分享西班牙廣場的照片，恐觸犯當地法規","option_c":"知名藝人的妻子因不了解西班牙法規而引發網友不滿","option_d":"羅馬政府制定法規，以避免西班牙廣場受到破壞","answer":"D","analysis":"","hint":""},{"no":"96","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「能在一個陌生的地方，走過陌生的街道，以平常沒有的雍容和悠閒，不急著到哪裡去，只為了『在』——現在、這裡。旅行的荒謬和驚喜在我們必須千里跋涉以換取『在』的心境，必須到一個遙遠陌生的地方以實現生命在現實中失落或從來欠缺的氛象。」（張讓）根據這段話，下列敘述何者正確？","option_a":"唯有旅行才能實現童年夢想","option_b":"人在感到失落時，應規畫旅行放鬆身心","option_c":"旅行的意義在於體會「在」的心境","option_d":"歷經千里跋涉的旅行，方能磨練心智","answer":"C","analysis":"","hint":""},{"no":"97","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「是夜至虎山，月初出，攜槽坐橋上小飲。湖山寥廓，風露浩然，真異境也。予數過此，愛其閒曠，知與月夕為佳，今始得此緣。」（李流芳）根據這段文字，下列敘述何者正確？","option_a":"虎山入夜後遊客才逐漸出現","option_b":"當夜雖下雨，景致卻絕佳","option_c":"作者上午到橋上與友人對飲，晚上一起觀月","option_d":"作者初次體驗到虎山月夜之美","answer":"D","analysis":"","hint":""},{"no":"98","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「移舟水濺差差綠，倚檻風搖柄柄香。多謝滻流漢人不折，雨中留得蓋鴛鴦。」這首詩所描寫的對象為何？","option_a":"傘","option_b":"芭蕉","option_c":"蓮葉","option_d":"柳葉","answer":"C","analysis":"","hint":""},{"no":"99","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「余一夕從盛門出，道達江進之，問百花洲花盛開否？盡往觀之？余曰：『無他物，唯有二、三十叢鯿，魚鱗錯，氤氳數里而已矣。』進之大笑而別。」（袁宏道）這段文字，江進之「大笑而別」的原因為何？","option_a":"江進之邀請作者一同出遊卻被拒，只好尷尬笑著離開","option_b":"作者自嘲在百花洲遇到的狀況，讓江進之笑而離去","option_c":"作者告訴江進之百花洲的花況絕佳，綿延海岸數里","option_d":"作者告訴江進之比百花洲更好的遊賞地點","answer":"B","analysis":"","hint":""},{"no":"100","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒A卷","question":"「讓人吃驚的是，我經常聽到這種老掉牙的說詞：『但我們以前都是這麼做的。』有那麼多人死守著過去的想法、無效的技巧，以致無法看見新的可能。」這段文字的含義為何？","option_a":"經驗與嘗試相輔相成","option_b":"執著於舊經驗會成為進步的阻礙","option_c":"人往往過於急進，對於別人的意見聽而不聞","option_d":"無論新想法或舊經驗，都有其參考價值","answer":"B","analysis":"","hint":""},{"no":"101","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列選項「　」中的形近字，何組讀音前後相同？","option_a":"貶「謫」黃州／斷章「摘」句","option_b":"「絢」麗多姿／「殉」葬制度","option_c":"糟「蹋」食物／纏綿病「榻」","option_d":"紛至「沓」來／「杳」無音信","answer":"C","analysis":"","hint":""},{"no":"102","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列選項，何組用字完全正確？","option_a":"朝廷腐敗／軍事法庭","option_b":"如虎添翼／有所希翼","option_c":"解開迷題／撥朔謎離","option_d":"血肉之驅／並駕齊驅","answer":"A","analysis":"","hint":""},{"no":"103","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列選項「　」中的字，何組意思前後相同？","option_a":"步「於」中庭／得之「於」人者太多","option_b":"出人意「表」／虛有其「表」","option_c":"菜肴「布」好／開誠「布」公","option_d":"手足無「措」／籌「措」","answer":"B","analysis":"","hint":""},{"no":"104","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列文句「　」中的疊字詞，何者使用最恰當？","option_a":"這間房裡「光溜溜」的，什麼家具都沒有","option_b":"獄卒見了「白茫茫」的銀子，內心歡喜不已","option_c":"那片「陰森森」的廢墟，曾有鬧鬼的傳聞","option_d":"他對中發票頭獎，「牙癢癢」的達人就說這件好事","answer":"A","analysis":"","hint":""},{"no":"105","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列文句「　」中的成語，何者運用最恰當？","option_a":"這家小吃店時常客滿，用餐時間總是「門庭若市」","option_b":"他在異鄉打拼多年，總算「功敗垂成」，光榮回國","option_c":"眼前的產業，都是爸爸年輕時「遊手好閒」建立的","option_d":"他「銘感五內」，竟惡意中傷幫助過他的人","answer":"A","analysis":"","hint":""},{"no":"106","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列文句，何者用字最為精簡？","option_a":"這件事誠然確實如你所述，先前是我說謊了","option_b":"這是他家的家務事，有個外人過問干預","option_c":"這波鋒面預計帶來豐沛雨量，各縣市嚴陣以待","option_d":"民眾聚集結於凱達格蘭大道，抗議政府的閣員人民權益","answer":"C","analysis":"","hint":""},{"no":"107","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列文句的語氣，何者說明錯誤？","option_a":"水中藻荇交橫，蓋竹柏影也：推測","option_b":"若沒有經過琢磨，也是一塊沒有什麼價值的璞玉：假設","option_c":"要種糧食，老天爺就不給咱們飯了：叮嚀","option_d":"年輕人，我還要去好多地方，一定要更節儉才行：感嘆","answer":"A","analysis":"","hint":""},{"no":"108","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「何夜無月？何處無竹柏？」此句運用設問修辭技巧中的「激問」，下列何者與之相同？","option_a":"人生一場大夢，葉落知多少","option_b":"而且我這樣大年紀的人，難道還不能料理自己了","option_c":"被告知失去親人的傷痛","option_d":"人生到處知何似？應似飛鴻踏雪泥","answer":"B","analysis":"","hint":""},{"no":"109","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「庭下如積水空明，水中藻荇交橫，蓋竹柏影也。」根據這段文字，作者所見的景色為何？","option_a":"月色、竹柏互相掩映","option_b":"雨後庭院的積水清澈透明","option_c":"池塘水草可愛動人","option_d":"月色倒映在池水中","answer":"A","analysis":"","hint":""},{"no":"110","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「何夜無月？何處無竹柏？但少閑人如吾兩人耳！」這段文字的含義不包含下列何者？","option_a":"擁有閑情，萬物靜觀皆自得","option_b":"仕途雖不順，卻能曠達自適","option_c":"刻畫出兩人脫俗坦蕩的胸襟","option_d":"感嘆美景不常，正為仕途坎坷難料","answer":"D","analysis":"","hint":""},{"no":"111","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「即使你的資質再好，若沒有經過琢磨，也是一塊沒有什麼價值的璞玉。」這段文字的含義為何？","option_a":"良才總要事來磨","option_b":"好漢只怕病來磨","option_c":"強中自有強中手","option_d":"不入虎穴，焉得虎子","answer":"A","analysis":"","hint":""},{"no":"112","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「要滴下眉毛上的汗珠，才能撿起田中的麥穗。」這句話的含義最接近下列何者？","option_a":"天下沒有白吃的午餐","option_b":"食物都來自上天的給予","option_c":"前人栽樹，後人乘涼","option_d":"塞翁失馬，焉知非福","answer":"A","analysis":"","hint":""},{"no":"113","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「無論什麼事，得之於人者太多，出之於己者太少。」這段文字的含義與下列何者最相近？","option_a":"為鼠常留飯，憐蛾不點燈","option_b":"路遙知馬力，日久見人心","option_c":"一事之所成，百工斯為備","option_d":"不吃苦中苦，難為人上人","answer":"C","analysis":"","hint":""},{"no":"114","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「年輕人，我沒有時間流淚，也沒有時間悲傷，這就是我的哲學！」根據這段話，可知老太太的人生哲學與下列何者最相近？","option_a":"困難是個古老的工具，可以幫助我們認清自己的本質","option_b":"所有的悲傷，總會留下一絲歡樂的線索","option_c":"旅行是一場浪漫又艱辛、與自己獨處的過程","option_d":"積極樂觀，把握當下，對生命充滿熱情","answer":"D","analysis":"","hint":""},{"no":"115","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「而那頭銀髮是我春天在希臘旅行，捕捉到的最美麗的一幅風景。」這句話的含義為何？","option_a":"老太太知足常樂，故所見皆為美好風光","option_b":"老太太生活不寬裕卻熱心公益，令作者感到溫暖","option_c":"老太太對生命抱持的熱情，是作者在旅程中難忘的回憶","option_d":"老太太節儉的生活方式，使她在希臘時能夠到更多地方旅遊","answer":"C","analysis":"","hint":""},{"no":"116","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"下列文句，何者表現了謙遜的態度？","option_a":"願無伐善","option_b":"民為貴，社稷次之，君為輕","option_c":"老者安之，朋友信之，少者懷之","option_d":"顧車、馬、衣、輕裘，與朋友共，散之而無憾","answer":"A","analysis":"","hint":""},{"no":"117","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「困頓時，心內若能保持內心的平衡，某些宗教人士說是由於我們感覺到，現世生活只是生命的一部分，只是未來新生和覺醒的序曲。我寧願認為，在這樣的境況中，相濡以沫是力量獲得的最真切來源。」（陳列）根據這段文字，下列說明何者正確？","option_a":"唯有宗教可以幫助心靈平靜","option_b":"生命是既玄奧又渺不可測的事","option_c":"強調力量來自人與人之間的互相扶持","option_d":"任何外在的輔助都比不上內心自我的調適","answer":"C","analysis":"","hint":""},{"no":"118","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「每個日子，都是內容不同的一本書，風格迥異的一幅畫，只是我們的腳步太匆忙了，常常忘記去讀它、欣它，隨意的瀏覽過去，便斷言生活是一味的今日抄襲昨日，只是公式化的食衣住行罷了。」（簡楨）下列敘述，何者最符合這段文字的含義？","option_a":"為學讀書要仔細，熟讀精思收穫才多","option_b":"生活中並不缺乏美，只是缺少發現","option_c":"日子要過得精采如書，嚴謹如書本的知識","option_d":"公式化的安排食衣住行，就能空出閒暇情逸致欣賞生活","answer":"B","analysis":"","hint":""},{"no":"119","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「能自得時還自樂，到無心處便無憂。」這句話的主旨最接近下列何者？","option_a":"胸無大志，虛度光陰","option_b":"敢行了事，無慾無求","option_c":"安閒自適，知足常樂","option_d":"特立獨行，我行我素","answer":"C","analysis":"","hint":""},{"no":"120","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「倘若A代表人生的成功，那麼公式是：A＝X＋Y＋Z。X是工作，Y是遊戲，Z是保持緘默。」（愛因斯坦）這句話說明下列何種道理？","option_a":"少說閒話多做事","option_b":"把說話變成藝術","option_c":"把工作當成遊戲","option_d":"愛工作勝過遊戲","answer":"A","analysis":"","hint":""},{"no":"121","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「急著想『如何解決時間不夠用』問題的人，如果不知道每個人每天都有相同的二十四小時，時間不夠用的真正原因在於想做的太多，而不是時間太少，那麼時間不夠用的問題，永遠不可能解決。」根據這段文字，下列說明何者正確？","option_a":"每個人都會遇到時間不夠用的困擾","option_b":"若不了解問題的原因便無法解決問題","option_c":"有效的運用時間才能省下更多時間","option_d":"只做有意義的事才能解決時間不夠用的問題","answer":"B","analysis":"","hint":""},{"no":"122","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「很多孩子誤以為『活在當下』是今朝有酒今朝醉，只看眼前，不管未來，其實錯了。人應該要充實的過這一天，因為這一天過去了不再回來，所以要把握現在。」這段話的主旨為何？","option_a":"充分享受當下，及時行樂","option_b":"珍惜擁有的時間，奮力生活","option_c":"努力累積家中的物資，防患未然","option_d":"忘掉過去的種種，把希望放在未來","answer":"B","analysis":"","hint":""},{"no":"123","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「我攀爬在巴揚寺愈來愈陡直的階梯上，匍匐向上，不能抬頭仰視，但是寺廟高處四十九座尖塔上一百多面靜穆的微笑，一一從我心中升起，彷彿初日中水面升起的蓮花，靜靜綻放，沒有一句言語，卻如此強而有力，說服我在修行的高度上繼續攀升。」（蔣勳）這段文字旨在描寫下列何者？","option_a":"作者在攀爬寺廟高梯時，親眼見識到神蹟","option_b":"以親身經驗說明運動是維持心靈健康的方式","option_c":"說明人在危急時刻能激發無限的潛力","option_d":"以肅穆莊嚴的態度，將攀爬寺廟的階梯視為心靈的修行","answer":"D","analysis":"","hint":""},{"no":"124","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"小如在練習跆拳道時遇到瓶頸，好友小妮希望能安慰她，以激起小如的鬥志。下列哪一句話最恰當？","option_a":"不入驚人浪，難得稱意魚","option_b":"登山須正路，飲水須直流","option_c":"斬草不除根，春風吹又生","option_d":"好勝者必爭，貪榮者必辱","answer":"A","analysis":"","hint":""},{"no":"125","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒A卷","question":"「凡殖貨財產，貴其能施賑也，否則守錢虜耳。」這句話的含義為何？","option_a":"世上的守財奴多，真正有錢的人少","option_b":"懂得付出的人，才是真正富有的人","option_c":"不懂得以退為進，就無法累積財富","option_d":"富人往往會救濟窮人，以求得好名聲","answer":"B","analysis":"","hint":""},{"no":"126","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"（甲）「解」衣欲睡／押「解」犯人（乙）欣然起「行」／「行」雲流水（丙）相「與」步於中庭／民胞物「與」（丁）藻荇交「橫」／蠻「橫」無理。上述詞語「　」中的字，哪些讀音前後相同？","option_a":"甲乙","option_b":"甲丁","option_c":"乙丙","option_d":"丙丁","answer":"C","analysis":"","hint":""},{"no":"127","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列選項中的「蓋」字，何者意思與「蓋竹柏影也」一句的「蓋」字相同？","option_a":"欲「蓋」彌彰","option_b":"「蓋」世無雙","option_c":"冠「蓋」雲集","option_d":"「蓋」一瘸蝦蟆也","answer":"D","analysis":"","hint":""},{"no":"128","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列文句，何者用字完全正確？","option_a":"這條河在貫徹整治計畫後恢復清澈","option_b":"他在優靜的農村過著悠閒自在的日子","option_c":"這一幅畫作堪稱精妙絕輪","option_d":"這座繁華的城市擁有縱橫交錯的道路網","answer":"A","analysis":"","hint":""},{"no":"129","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「蘇軾雖遭貶官，但在文章中卻流露出□□□□的豁達襟懷。」句中缺空處填入下列何者最適當？","option_a":"得過且過","option_b":"壯志未酬","option_c":"超然自得","option_d":"瞻前顧後","answer":"C","analysis":"","hint":""},{"no":"130","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列文句「　」中的詞語，何者使用最恰當？","option_a":"趁著連續假期，大家「相與」踏青去","option_b":"中午豔陽高照，柏油路面一片「空明」","option_c":"這條公路「交橫」山脈，是連繫東西部的便捷要道","option_d":"聽聞好友發生事故陷入昏迷，他「欣然」前往探視","answer":"B","analysis":"","hint":""},{"no":"131","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列詞語，何者不是借指月亮？","option_a":"嬋娟","option_b":"廣寒","option_c":"玉輪","option_d":"椿萱","answer":"D","analysis":"","hint":""},{"no":"132","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「月色入戶，欣然起行。」此句屬於前句為因、後句為果的因果關係。下列詩句，何者也是因果關係？","option_a":"只緣無長物，始得作閒人","option_b":"青山橫北郭，白水遶東城","option_c":"浮雲遊子意，落日故人情","option_d":"不得將吾世，餐塤遺孫","answer":"A","analysis":"","hint":""},{"no":"133","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列文句「　」中的字，何者當作動詞使用？","option_a":"解衣「欲」睡","option_b":"「遂」至承天寺","option_c":"「尋」張懷民","option_d":"但少閑人如「吾」兩人耳","answer":"C","analysis":"","hint":""},{"no":"134","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「元豐六年十月十二日，夜，解衣欲睡。月色入戶，欣然起行。」這段文字透露了此「行」的哪些線索？","option_a":"時間和地點","option_b":"季節和動機","option_c":"境遇和同伴","option_d":"經過和感觸","answer":"B","analysis":"","hint":""},{"no":"135","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"下列文句，何者文意最合理？","option_a":"「解衣欲睡」表明無法入眠","option_b":"「欣然起行」顯現作者被貶後心中悲苦","option_c":"「庭下如積水空明」指庭院因大雨而積水","option_d":"「藻荇交橫」形容竹柏的影子","answer":"D","analysis":"","hint":""},{"no":"136","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「遂至承天寺亦未寢，相與步於中庭。」句中的「亦」字具有下列何種含義？","option_a":"也不盡然","option_b":"欲言又止","option_c":"不約而同","option_d":"只欠東風","answer":"C","analysis":"","hint":""},{"no":"137","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"關於「庭下如積水空明」一句的寫作手法，下列敘述何者正確？","option_a":"以「水」比喻月光，再以「空明」形容月光的皎潔，凸顯月光的皎潔","option_b":"以「月光」比喻水，再以「空明」形容月，凸顯積水的明亮","option_c":"以「水」比喻月光，再以「空明」形容月，凸顯庭院的寬敞","option_d":"以「月亮」比喻水，再以「空間」形容月，凸顯心靈的豁達","answer":"A","analysis":"","hint":""},{"no":"138","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「水中藻荇交橫」一句，實是描寫下列何種景象？","option_a":"描述池中水藻和荷菜交錯之美","option_b":"蘇軾與張懷民庭中賞月的身影","option_c":"月光下竹子和柏樹的錯落投影","option_d":"寺內草地反射月光的美妙景觀","answer":"C","analysis":"","hint":""},{"no":"139","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「何夜無月？何處無竹柏？但少閑人如吾兩人耳！」這段文字的含義為何？","option_a":"平常的景色在生活悠閒的人眼中竟成絕景","option_b":"悠閒的人很多，賞心悅目的美景卻不多見","option_c":"心境閒適的人才能夠忘卻月和竹柏的拘束","option_d":"平常的美景也只有心境閒適的人懂得欣賞","answer":"D","analysis":"","hint":""},{"no":"140","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"關於記承天夜遊一文的說明，下列敘述何者錯誤？","option_a":"全文分三段，依序為敘事、寫景、抒情","option_b":"文中運用比喻，將月光比喻成多種事物，呈顯其美","option_c":"藉由兩句問句，凸顯好景常在，只是無人欣賞的想法","option_d":"「但少閑人如吾兩人耳」暗示在困境中隨遇而安、忘懷得失的生活態度","answer":"B","analysis":"","hint":""},{"no":"141","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"莎士比亞：「在灰暗的日子中，不要讓冷酷的命運竊喜；命運既然來凌辱我們，就應該用處之泰然的態度予以報復。」這段文字說明人應該用什麼態度來面對生命中的挫折？","option_a":"苟且偷安","option_b":"處變不驚","option_c":"冷漠以對","option_d":"誠惶誠恐","answer":"B","analysis":"","hint":""},{"no":"142","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「生命可值得珍貴的東西太多了，我們怎能因為僅僅失去其中一部分，就對整個生命的價值發生懷疑呢？」這段文字勉勵我們在遭遇挫折時，應抱持何種心態？","option_a":"山不轉路轉","option_b":"快刀斬亂麻","option_c":"寧可信其有","option_d":"三思而後行","answer":"A","analysis":"","hint":""},{"no":"143","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「古之君子，不必仕，不必不仕。必仕則忘其身，必不仕則忘其君。譬之飲食，適於飢飽而已。」這段文字的含義與下列何者最相近？","option_a":"堅守道德難以官運亨通，心繫國家便不能逍遙自適","option_b":"有能力者不妨為官報效，若無機會則不做官也無妨","option_c":"有才者應忘卻自身，誓言為國犧牲奉獻，出生入死","option_d":"飲食只為求溫飽，君子應淺嚐即止，勿貪多務得","answer":"B","analysis":"","hint":""},{"no":"144","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「月亮是很難形容的，它很能啟發人的藝術聯想。一鉤新月，會讓人聯想到初生的一輪滿月，會讓人聯想到美好的圓滿的生活。」這段文字主要在說明下列何事？","option_a":"藝術家常以月亮作為創作題材","option_b":"月亮的顏色給人浪漫之感","option_c":"月亮對人類來說存有許多未知性","option_d":"人們可從月亮引發各種想像","answer":"D","analysis":"","hint":""},{"no":"145","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「鄉下的月光是很難形容的，它不像太陽的投影是從外面來，它的光明銳如從草樹、從街路、從花葉，乃至從屋簷下、牆垣內部微微的滲出，有時會誤以為萬事萬物的本身有著自在的光。」這段文字主要在描寫下列何者？","option_a":"月光柔和，能融入萬物而不顯突兀","option_b":"陽光試予月光能量，照射萬事萬物","option_c":"物體須靠陽光照射，月光乃陪襯","option_d":"靜靜的觀察，才能發現月光的美好","answer":"A","analysis":"","hint":""},{"no":"146","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「科學家首度在太陽系外一個行星的大氣中發現有水分存在，這個代號K2-18b的系外行星溫度與地球類似，是目前所知唯一具備這兩個生命存在條件的此類行星。」根據這段文字，下列何者可以明確得知？","option_a":"太陽系外已有生物存在","option_b":"K2-18b有類似地球的季節變化","option_c":"水分和溫度的適切性是生命存在的條件","option_d":"在太陽系內，類似K2-18b的行星不在少數","answer":"C","analysis":"","hint":""},{"no":"147","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"記承天夜遊一文所記敘的季節，最接近下列何者？","option_a":"沾衣欲濕杏花雨，吹面不寒楊柳風","option_b":"黃梅時節家家雨，青草池塘處處蛙","option_c":"畫長吟罷蟬鳴樹，夜深盧落螢入幃","option_d":"荷葉已無擎雨蓋，菊殘猶有傲霜枝","answer":"D","analysis":"","hint":""},{"no":"148","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「日行於天，南北異宜。赫然而炎非其虐，穆然而溫非其慈。且今之溫者，昔之炎者也。云何以夏為盛而以冬為衰乎？」下列敘述，何者最接近這段文字的看法？","option_a":"對自然要秉著敬畏心","option_b":"對人民要懷抱同理心","option_c":"對天候要保持平常心","option_d":"對環境要具備公德心","answer":"C","analysis":"","hint":""},{"no":"149","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「邵堯夫詩云：『月到天心處，風來水面時。一般清意味，料得少人知。』月到天心，則萬境空明；風來水面，則點塵無著。清味自是一般，而知之者絕少，吾自得其趣耳。」（民權素詩話）根據這段文字，作者對邵堯夫詩句意境的詮釋最接近下列何者？","option_a":"明月東升，夜空晴朗；清風吹來，勾起相思","option_b":"月影映水，更加明亮；微風吹過，影消人散","option_c":"月落星沉，朝陽映照萬物；狂風吹起，浮塵無處可依","option_d":"月光朗照，萬物清亮透明；清風吹過，心中毫無雜念","answer":"D","analysis":"","hint":""},{"no":"150","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7","source":"康軒B卷","question":"「因有一顆純樸的心，才能日出而作，日入而息，鑿井而飲，耕田而食，含哺而熙，鼓腹而遊，而不奢求，不貪欲，過著無所不足，努力而不努心的安詳生活。」（陳冠學《田園之秋》）根據這段文字，作者認為純樸的心，是下列何種心境的根源？","option_a":"不貪得無厭","option_b":"不因噎廢食","option_c":"不知足常樂","option_d":"不付出努力","answer":"A","analysis":"","hint":""},{"no":"151","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"「曲」調／「曲」線","option_b":"「鋪」路／店「鋪」","option_c":"天「分」／籌「分」","option_d":"機「率」／「率」領","answer":"C","analysis":"","hint":""},{"no":"152","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列選項中的「臨」字，何者意思與「臨陣磨槍」的「臨」相同？","option_a":"「臨」危不亂","option_b":"居高「臨」下","option_c":"雙喜「臨」門","option_d":"「臨」摹字帖","answer":"A","analysis":"","hint":""},{"no":"153","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列「　」中的注音寫成國字後，何組字形相同？","option_a":"不「ㄧˋ」而飛／淺顯「ㄧˋ」懂","option_b":"「ㄇㄧˊ」補損失／日久「ㄇㄧˊ」新","option_c":"造「ㄌㄧˊㄩˋ」人才／追根「ㄌㄧˊㄩˋ」柢","option_d":"球技精熟「ㄓㄢˊ」／天人交「ㄓㄢˊ」","answer":"B","analysis":"","hint":""},{"no":"154","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列文句「　」中的詞語，何者運用錯誤？","option_a":"開業前首先「網羅」人才，讓他們各司其事","option_b":"劇中男主角頓足捶胸，發誓要「報酬」雪恥","option_c":"為人父母的都「指望」子女將來有一番成就","option_d":"花這麼多心思準備簡報，「到頭來」還是白忙一場","answer":"B","analysis":"","hint":""},{"no":"155","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「他只要一提筆，便□□□□的創作，不受外界一絲干擾。」句中缺空處填入下列何者最恰當？","option_a":"心無旁騖","option_b":"心神專注","option_c":"神不守舍","option_d":"全神貫注","answer":"A","analysis":"","hint":""},{"no":"156","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列文句「　」中的成語，何者運用最恰當？","option_a":"公路發生連環追撞，死傷慘重，令人「拍案叫絕」","option_b":"登上玉山山頂，天上飄浮的白雲似乎「一觸即發」","option_c":"現場觀眾「出神入化」的欣賞舞者優美流暢的動作","option_d":"多年以後，家鄉早已「物換星移」，人事全非","answer":"D","analysis":"","hint":""},{"no":"157","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列選項，何者與「如虎添翼」相同，皆運用了譬喻修辭技巧？","option_a":"淚如泉湧","option_b":"突如其來","option_c":"如法炮製","option_d":"遠親不如近鄰","answer":"A","analysis":"","hint":""},{"no":"158","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列文句的推論，何者最恰當？","option_a":"教練讓身材矮小的他當二軍，所以二軍身材都很矮","option_b":"想增強實力就得要苦練，可知苦練可以增強實力","option_c":"我們素昧平生，所以這一次的見面令人格外熟悉","option_d":"他們不過就是點頭之交，可知他們的感情很好","answer":"B","analysis":"","hint":""},{"no":"159","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列文句，何者沒有冗詞贅字？","option_a":"喬丹在中學時有個致命的缺點──身材不夠高大","option_b":"雖然寫作需要相當的天分，但更重要的是增進生活體驗","option_c":"我們常常羨慕別人的成就，而忽略無視他們背後的勤苦練習","option_d":"想要獲得成功，平時就應該花比別人更多的心血精神去琢磨","answer":"B","analysis":"","hint":""},{"no":"160","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「如果妳能一天練琴六到八個小時，並且心無旁騖地苦練許多年，妳的願望可能就會實現。」這段話勉勵我們什麼道理？","option_a":"彈琴可以讓人心無旁騖","option_b":"要成功，天分與努力缺一不可","option_c":"唯有全心全意並努力不懈，才有機會實現夢想","option_d":"只要每天練琴六到八小時，必定能成為鋼琴大師","answer":"C","analysis":"","hint":""},{"no":"161","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「如果喬丹要等到自己長得『夠高』，才加緊練習球技，那可能為時已晚。」這段文字強調的成功條件，應是下列何者？","option_a":"勤奮不懈","option_b":"急公好義","option_c":"長袖善舞","option_d":"謙卑自牧","answer":"A","analysis":"","hint":""},{"no":"162","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「磨練，絕不是臨陣磨槍、臨渴掘井。」這句話的含義，最適合用下列何者來印證？","option_a":"不在其位，不謀其政","option_b":"臺上一分鐘，臺下十年功","option_c":"花有重開日，人無再少年","option_d":"人不可貌相，海水不可斗量","answer":"B","analysis":"","hint":""},{"no":"163","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「願意比別人花更多的心血去練習，使它成為一種良好的習慣，那麼有一天物換星移，情況變得對自己有利時，這種良好的習慣就更能使你脫穎而出。」關於這段文字的說明，下列何者正確？","option_a":"愚笨的人等待機會降臨，而明智的人選擇為自己創造機會","option_b":"養成好習慣就能扭轉局勢，讓現況變得對自己有利","option_c":"當情況對自己有利的時候，更要用心養成好習慣","option_d":"機會是留給準備好的人，養成好習慣，以待時用","answer":"D","analysis":"","hint":""},{"no":"164","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"音樂家與職籃巨星一文，魯賓斯坦與喬丹的成功之路有何異同？","option_a":"兩人自小展露潛力，成長路上備受重視","option_b":"兩人一開始被忽視，全靠後天努力成功","option_c":"兩人不斷付出心血鍛鍊技能，終能有成","option_d":"前者從小就被放棄，後者從小備受矚目","answer":"C","analysis":"","hint":""},{"no":"165","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"關於音樂家與職籃巨星一文，下列說明何者正確？","option_a":"舉喬丹為例，說明不斷練習、等待時機，終能獲得成功","option_b":"本文是作者假想穿越時空隧道，寫信給年輕時的喬丹","option_c":"喬丹憑藉運氣與自小即過人的運動天賦，在職業籃壇脫穎而出","option_d":"本文藉由喬丹的故事來烘托魯賓斯坦的成功","answer":"A","analysis":"","hint":""},{"no":"166","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「誰能更專心，誰就能取得成果。天賦重要，技術重要，運氣重要，但也許決心與意志力，這種不被折擊打敗、再接再厲的強大心智能力更為重要。」這段文字旨在凸顯下列何種道理？","option_a":"天賦與運氣是成功不可或缺的條件","option_b":"專注眼前目標就能順遂的取得成就","option_c":"挫折和困難是促使我們成長的動力","option_d":"有一顆堅韌的心是邁向成功的關鍵","answer":"D","analysis":"","hint":""},{"no":"167","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「塵世間的每件事情，最少都可以有兩種不同的觀點，多數人會喜歡某個觀點而排斥或不想知道其他觀點，但一個開明的人則會嘗試了解各種觀點，並將它們都放在心上。」這段文字主要在傳達何種觀念？","option_a":"我們應該要學習拒絕","option_b":"我們應該要到各地遊歷","option_c":"我們應該兼容並蓄","option_d":"我們應該要聚精會神","answer":"C","analysis":"","hint":""},{"no":"168","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「如果你想同時坐在兩把椅子上，你可能會從椅子中間掉下來。」這句話旨在強調下列何者的重要性？","option_a":"掌握時機","option_b":"循序漸進","option_c":"專心致志","option_d":"忍受孤獨","answer":"C","analysis":"","hint":""},{"no":"169","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「一位表現不佳的球員問教練說：『為什麼不派我上場？』『我現在派上場的都是本隊最優秀的球員，也許明天你就能是其中之一。』」根據這段文字，教練回應的方式可用下列何者說明？","option_a":"旁敲側擊以找出球員表現不佳的原因","option_b":"以鼓勵球員繼續努力的方式代替批評","option_c":"直言闡述天分對於運動員的重要性","option_d":"用嘲諷的方式來激發球員的潛能","answer":"B","analysis":"","hint":""},{"no":"170","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「某次魯賓斯坦開演奏會，入場券早被搶購一空。有一個人在演奏會外頭找到他，希望魯賓斯坦幫他找一個位子，魯賓斯坦說：『我非常歡迎你來！』『太謝謝你了，座位在哪裡？』『就在鋼琴前面。』」根據這段文字，下列說明何者正確？","option_a":"這個人是被邀請到場的鋼琴演奏家","option_b":"這次的演奏會可以說是「叫好不叫座」","option_c":"魯賓斯坦幫別人搶到演奏會的門票","option_d":"魯賓斯坦在言談中展露幽默風趣的個性","answer":"D","analysis":"","hint":""},{"no":"171","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「劉峻好學，家貧，寄人廡下，自課讀書，常燎麻炬，從夕達旦，時或昏睡，燒其髮，既覺復讀，終夜不寐，其精力如此。」這則故事旨在凸顯下列何事？","option_a":"劉峻自幼天資過人","option_b":"劉峻勤儉的本性","option_c":"劉峻讀書的方式徒勞無功","option_d":"劉峻為學苦讀的過程","answer":"D","analysis":"","hint":""},{"no":"172","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「鋼琴被發明的當時，大家對這種樂器都沒什麼好評。據說音樂之父巴哈曾試奏過，對它也沒什麼好感。的確，在巴洛克音樂全盛時代，與這種任誰聽了都覺得樸質無華的鋼琴聲比起來，人們比較喜歡燦爛華麗的鍵琴或風琴的聲音。」根據這段文字推論，下列敘述何者最恰當？","option_a":"鋼琴一問市，就風靡大眾與知名音樂家","option_b":"樸質無華的鋼琴聲只有音樂家懂得欣賞","option_c":"巴洛克音樂具有繁複的細節，風格華麗","option_d":"巴洛克全盛時代，鋼琴比鍵琴或風琴受歡迎","answer":"C","analysis":"","hint":""},{"no":"173","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「林書豪是個令人驚奇的傢伙，他不只在打籃球，還讓『我們』全部的球員都打得到球；相對於沃爾，雖然有天賦，卻是『我』一個人在打球。」這段話主要在凸顯林書豪的什麼特色？","option_a":"力求個人表現","option_b":"秉持土法煉鋼","option_c":"一貫標新立異","option_d":"注重團隊合作","answer":"D","analysis":"","hint":""},{"no":"174","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"「大匠能予人規矩，不能使人巧。」這段文字的含義，與下列何者最相近？","option_a":"師父領進門，修行在個人","option_b":"不聽老人言，吃虧在眼前","option_c":"蒙一飯之恩，尚殺身以報","option_d":"明知山有虎，偏向虎山行","answer":"A","analysis":"","hint":""},{"no":"175","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L8","source":"康軒B卷","question":"下列文句的標點符號，何者使用最恰當？","option_a":"莫札特〈W. A. Mozart，1756～1791〉，奧地利作曲家。","option_b":"怎麼做才不會因「哈比人」身形而自卑？我不知道。","option_c":"他像陳之藩，侯文詠般，是文理兼具的作家。","option_d":"你天賦極高，卻有個缺點……容易分心。","answer":"B","analysis":"","hint":""},{"no":"176","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列選項「　」中的字，何組讀音前後相同？","option_a":"腸「予」／「予」取予求","option_b":"「供」品／招「供」","option_c":"打「混」／「混」亂","option_d":"盧「量」／商「量」","answer":"C","analysis":"","hint":""},{"no":"177","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列選項「　」中的字，何組意思前後相同？","option_a":"旁徵博「引」／「引」導","option_b":"「遺」產／「遺」言","option_c":"「嶄」新／「嶄」露頭角","option_d":"「就」位／半推半「就」","answer":"B","analysis":"","hint":""},{"no":"178","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句，何者用字完全正確？","option_a":"運動可以幫助我們消耗身裡多慮的熱量","option_b":"這場展覽包羅幅幅名畫，讓人得以一飽眼福","option_c":"幕色蒼芒，疲倦的遊子正在尋找落腳之處","option_d":"餐廳的訂位時間後，遲到就得罰站排隊","answer":"B","analysis":"","hint":""},{"no":"179","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列選項「　」中的詞語，何者是兩個字分開後，個別的字沒有意義的「聯綿詞」？","option_a":"闖得「尷尬」","option_b":"養成「習慣」","option_c":"有所「覺悟」","option_d":"希望「渺茫」","answer":"A","analysis":"","hint":""},{"no":"180","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句「　」中的詞語，何組意思前後相同？","option_a":"請勿任意「糟蹋」糧食／顧客「糟蹋」餐點的行為被店長制止","option_b":"即使遇到許多困難與挑戰，他也不背向命運「低頭」／「低頭」查看被強風吹倒的盆栽","option_c":"有些信徒相信敬奉「偶像」可以求得平安／「偶像」的穿著打扮，常引起青少年爭相仿效","option_d":"無故遭罵的他氣得「咬牙」切齒／雖然這份工作很辛苦，他也「咬牙」撐了下來","answer":"A","analysis":"","hint":""},{"no":"181","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句「　」中的成語，何者運用最恰當？","option_a":"老先生無法對方從前的援助，竟在最需要幫忙之時「過河拆橋」","option_b":"阿國事業成就很高，自然不忘「飲水思源」，感謝師長的栽培","option_c":"他雖然獲獎無數，但每次頒獎典禮「謙沖自牧」，不忘感謝支持的人","option_d":"眼前的車禍令他「目瞪口呆」，一時愣在原地","answer":"D","analysis":"","hint":""},{"no":"182","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句，何者未運用映襯修辭技巧？","option_a":"我終於覺得我平靜如水的情感翻起巨浪來","option_b":"我感謝面前的祖父母，不必感謝渺茫的老天爺","option_c":"像愛因斯坦之於相對論，像我祖母之於我家","option_d":"得之於人者太多，出之於己者太少","answer":"C","analysis":"","hint":""},{"no":"183","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句「　」中的詞語，何組詞性前後相同？","option_a":"分分「感謝」，老師的教化／姑姑送我禮物，表達對我的「感謝」","option_b":"「享受」美好人生／一流設施提供旅客最佳的「享受」","option_c":"孔孟思想深遠「影響」，我們／此次農風肆虐的「影響」","option_d":"那件事「一直」是我心中的一個謎／我「一直」認為告訴只是一種習慣","answer":"D","analysis":"","hint":""},{"no":"184","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句，何者用字最為精簡？","option_a":"你說的話太讓人感到難為情了","option_b":"她竟久了自然而然就產生感情","option_c":"她緣不自來這種通落伍的衣服款式","option_d":"吸血鬼的傳說起自源於歐洲","answer":"B","analysis":"","hint":""},{"no":"185","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「我想起小時候的祖母。那天晚上，我忽然覺得平靜如水的往年天天流來。」這段敘述最在描述什麼？","option_a":"兒時祖母的期望令作者至今仍倍感壓力","option_b":"作者對已逝忘年在回憶裡祖母仍老若活","option_c":"祖母的思念令作者情緒激動而難翻騰","option_d":"回憶被如此勾起，作者有了情感交集的心理狀態","answer":"D","analysis":"","hint":""},{"no":"186","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「我感謝面前的祖父母，不必感謝渺茫的老天爺。」由此可知，當時作者的想法為何？","option_a":"即使內心並不認同祖父母的話，也不宜表現出來","option_b":"祖父母的權威比老天爺更大，不能不尊敬祖父母","option_c":"明白祖父母的貢獻，但不明白為什麼要感謝老天爺","option_d":"對於看天吃飯的想法反感，心生居功自傲的念頭","answer":"C","analysis":"","hint":""},{"no":"187","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「祖父每年在風裡雨裡的咬牙，祖母每年在茶裡飯裡的自苦。」這句話描述作者的祖父母具備何種美德？","option_a":"誠實","option_b":"謙卑","option_c":"寬容","option_d":"勤儉","answer":"D","analysis":"","hint":""},{"no":"188","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「無論什麼事，得之於人者太多，出之於己者太少。」這句話的含義為何？","option_a":"個人的貢獻微乎其微，應知感恩","option_b":"不應貪圖他人幫助，應自立自強","option_c":"努力建立良好人脈，可事半功倍","option_d":"歷經失敗是獲得成功的必經之路","answer":"A","analysis":"","hint":""},{"no":"189","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「越是真正做過一點事，越是感覺自己的貢獻之渺小。」這句話的含義與下列何者最相近？","option_a":"君子成人之美，不成人之惡","option_b":"越飽滿的稻穗，頭垂得越低","option_c":"勤勞是財富的右手，節儉是它的左手","option_d":"人家幫我，永誌不忘；我幫人家，莫記心上","answer":"B","analysis":"","hint":""},{"no":"190","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"關於謝天一文的分析，下列何者正確？","option_a":"於文章開頭闡述「謝天」深意，再舉生活實例印證","option_b":"透過層層論述，呈現作者對於「謝天」觀點的變化","option_c":"引用不同人物對於「謝天」的看法，並在文末總結","option_d":"論述有關「謝天」的正、反面觀點，凸顯其含義","answer":"B","analysis":"","hint":""},{"no":"191","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「出巡繞境隊伍，除了神明鑾輿和神轎班隊外，陣頭具有壯大氣勢、炒熱氣氛不可或缺的作用。陣頭是由人所裝扮，而帶有神聖與遊藝色彩的隊伍，繞境時沿路展示、演繹所屬隊伍的角色和故事。若以演出性質，約分為武陣和文陣兩種。」根據這段關於陣頭民俗活動的介紹，下列敘述何者正確？","option_a":"陣頭多半在廟前展示所屬隊伍的故事","option_b":"陣頭由人所裝扮，主要的作用是護衛神明","option_c":"出巡繞境的隊伍當中，唯有陣頭是不可或缺的","option_d":"文陣和武陣的演出性質不同，依表演內容而定","answer":"D","analysis":"","hint":""},{"no":"192","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句「　」中的俗諺語，何者使用最恰當？","option_a":"蘭嶼之旅，最後「人算不如天算」，因為颱風而泡湯","option_b":"他差兩分就能拿下滑冰三連冠，真是「皇天不負苦心人」","option_c":"捷運末班車快進站了，「羅馬不是一天造成的」，我們明天見","option_d":"「天下無不散的筵席」，如果你每天勤打掃，就不會這麼亂了","answer":"A","analysis":"","hint":""},{"no":"193","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"下列文句，何者最能說明「功成不居」的含義？","option_a":"誰給我一滴水，我便回報他整個大海","option_b":"才能一旦讓懶惰支配，它就一無可為","option_c":"修養之於心地，其重要猶如食物之於身體","option_d":"夜把花悄悄的開放了，卻讓白日去領受謝詞","answer":"D","analysis":"","hint":""},{"no":"194","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"孔子的弟子顏淵曰：「願無伐善，無施勞。」這段話凸顯出顏淵的何種個性？","option_a":"隨遇而安","option_b":"大而化之","option_c":"愛惜羽毛","option_d":"虛懷若谷","answer":"D","analysis":"","hint":""},{"no":"195","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「不驕方能師長之長，不自尊其事，方能繼其業。」「不自尚其事，不自尊其身。」這兩句名言共同說明下列何種美德？","option_a":"慈悲","option_b":"惜福","option_c":"謙遜","option_d":"勤勉","answer":"C","analysis":"","hint":""},{"no":"196","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"牛頓：「如果說我比其他人看得更遠，那是因為我站在巨人的肩膀上。」句中的「巨人」意指下列何者？","option_a":"謙虛自持的性格","option_b":"自身的觸類旁通","option_c":"前輩的研究成果","option_d":"社會的善心救助","answer":"C","analysis":"","hint":""},{"no":"197","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「天道創生萬物，貢獻這麼大，功勞這麼多，卻能不居功。我們要維持一個良好的人際關係，如果對別人有付出、有恩惠，也要如同天道一般，不居功、功成身退。」下列哪一則得獎感言最能呼應這段文字？","option_a":"謝謝一直支持我的伴侶，陪我努力這一切","option_b":"感謝團隊裡的所有人，功勞完全是你們的","option_c":"我的付出終於有了回報，我會傳承下去","option_d":"息影多年，我很驕傲可以重新站上這一舞臺","answer":"B","analysis":"","hint":""},{"no":"198","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"諾貝爾和平獎得主德蕾莎修女：「我個人不配領受這項榮譽。但我願意代替世界上所有的窮人、病人和孤獨的人來接受這項獎金。因為我相信：你們是願意藉著頒獎給我而承認窮人也有尊嚴，也有在這個世界上生存的權利。」這段演說的含義與下列何者最相近？","option_a":"個人的一點榮耀實在無法彌補過往諸多遺憾","option_b":"榮耀轉眼即逝，但我們要有尊嚴的活下去","option_c":"個人是渺小的，眾人合力關懷弱勢才是偉大的","option_d":"人總會遭遇逆境，我們應當要體恤弱小","answer":"C","analysis":"","hint":""},{"no":"199","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"老子：「持而盈之，不如其已；揣而銳之，不可長保。金玉滿堂，莫之能守；富貴而驕，自遺其咎。功遂身退，天之道。」這段文字主要是在強調下列何種道理？","option_a":"懷有仁心，視民如傷","option_b":"適時而止，不顯鋒芒","option_c":"不忘初衷，堅持到底","option_d":"腳踏實地，循序漸進","answer":"B","analysis":"","hint":""},{"no":"200","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L9","source":"康軒B卷","question":"「洪鐘無聲，滿瓶不響。」這句話的含義與下列何者最相近？","option_a":"有大智慧者，謙虛而沉默","option_b":"病從口入，禍從口出","option_c":"百尺竿頭，更進一步","option_d":"天下無難事，只怕有心人","answer":"A","analysis":"","hint":""},{"no":"201","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列選項「　」中的形近字，何組讀音前後相同？","option_a":"「遏」止／「揭」發","option_b":"雜「沓」／「荅」然","option_c":"「拮」据／瘀「結」","option_d":"攤「摸」／「嫵」媚","answer":"C","analysis":"","hint":""},{"no":"202","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列文句，何者用字完全正確？","option_a":"一行人緩緩的爬上石階，終於抵達位在山頂的神殿","option_b":"行事如此托泥帶水，何時才能把事情辦好","option_c":"警方費了一番功夫才將歹徒逮捕歸案，但我們仍不負期待","option_d":"難然我們都會在那裡，但我們仍不負期待","answer":"A","analysis":"","hint":""},{"no":"203","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列選項中的「合」字，何者意思與「孩子們合送給我的生日禮物」的「合」字相同？","option_a":"人生難免有悲歡離「合」","option_b":"他與友人「合」編故文集","option_c":"重考後，終於「合」格了","option_d":"這些笑話總讓人笑得「合」不攏嘴","answer":"B","analysis":"","hint":""},{"no":"204","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「這位老先生總愛□□□□的說教，老是要人照他從前的經驗來做事。」句中缺空處應填入下列何者？","option_a":"老少無欺","option_b":"寶刀未老","option_c":"倚老賣老","option_d":"老驥伏櫪","answer":"C","analysis":"","hint":""},{"no":"205","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列文句「　」中的成語，何者使用最恰當？","option_a":"許多消息其實都是「遠近馳名」，一點也不可信","option_b":"昨晚熬夜，今日又早起，他因而顯得「神采奕奕」","option_c":"愈是在緊急狀況下愈應該「手足無措」，冷靜處理","option_d":"他如此「縮衣節食」，就是為了籌錢買新手機","answer":"D","analysis":"","hint":""},{"no":"206","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列詞語的語意關係，何組與「無聊／乏味」相同？","option_a":"雜沓／紛亂","option_b":"過時／時髦","option_c":"堅決／猶豫","option_d":"笨拙／伶俐","answer":"A","analysis":"","hint":""},{"no":"207","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列文句中的連詞，何者使用最恰當？","option_a":"他家中突生變故，無法專心念書，既然成績不理想","option_b":"即使你沒開口，我也會幫忙，更何況我們是好朋友","option_c":"這場使徒局已定，不如他武功蓋世，也無濟於事","option_d":"儘管他也認同這個做法，但這件事才能成功","answer":"B","analysis":"","hint":""},{"no":"208","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列文句，何者用字最為精簡？","option_a":"今天的天氣些微有點陰霾，似乎不太適合去爬山","option_b":"看到自己的作品被老師肯定，他露出欣喜的神情","option_c":"他不願聽從大眾的建議，堅持自己的想法","option_d":"那隻狗年邁遲緩，仍活力十足的和主人玩耍","answer":"B","analysis":"","hint":""},{"no":"209","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"下列文句，何者運用了視覺摹寫修辭技巧？","option_a":"春天，像一篇巨製的駢儷文","option_b":"辣椒一口咬下去，就有火焰從你鼻孔噴出來","option_c":"她從東邊來，有些胖，看來將近七十歲","option_d":"我沒有時間流淚，也沒有時間悲傷","answer":"C","analysis":"","hint":""},{"no":"210","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「後面的人不耐煩地抱怨這個遲緩的老太太，她其實是聽到了，卻假裝不知道，紅著臉努力拖著肝身備，一步一步往上爬。」這段文字主要在描寫何事？","option_a":"老太太一意孤行，不聽他人勸告","option_b":"老太太不知變通，思想呆板","option_c":"老太太行事過於瞻前顧後，影響隊伍行進","option_d":"老太太不輕言放棄，不放棄目標","answer":"D","analysis":"","hint":""},{"no":"211","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"塔列斯：「人需要了解自我。」這句話的含義與下列各者闡述的道理最相近？","option_a":"隨機應變，見風轉舵","option_b":"見微知著，睹始知終","option_c":"固執己見，自以為是","option_d":"知人者智，自知者明","answer":"D","analysis":"","hint":""},{"no":"212","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「年輕人，我沒有時間流淚，也沒有時間悲傷，這就是我的哲學！」根據這段文字，關於老太太的哲學，下列說明何者正確？","option_a":"把握當下，努力創造美好的回憶","option_b":"克勤克儉，盡力的省下每一分錢","option_c":"珍惜緣分，與陌生人建立友誼","option_d":"鼓起勇氣，獨自邁向未知旅程","answer":"A","analysis":"","hint":""},{"no":"213","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"另一個春天一文中，下列何者表現了老太太內心仍有無限的夢想？","option_a":"這趟旅行，是孩子們合送給我的生日禮物","option_b":"去幫我看吧，年輕人！值得用一輩子換的美景呢","option_c":"我還要去好多地方，一定要更節儉才行，他們絕對賺不到我的錢","option_d":"看著一張張春天旅行時的照片，於是所有的回憶就都回來了","answer":"C","analysis":"","hint":""},{"no":"214","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「那頭銀髮是我春天在希臘旅行，捕捉到的最美麗的一幅風景。」句中「最美麗的風景」指的是什麼？","option_a":"溫馨動人的親情","option_b":"積極熱情的活力","option_c":"相知相惜的情誼","option_d":"不畏權勢的勇氣","answer":"B","analysis":"","hint":""},{"no":"215","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"關於另一個春天一文的分析，下列敘述何者正確？","option_a":"藉由描述作者與一位老太太的互動帶出文章主旨","option_b":"粗略描寫人物，著重在呈現兩位主角的人生遭遇","option_c":"作者熱愛旅行，寫作本文主要是為了介紹希臘文化","option_d":"是一篇闡述「人需要了解自我」道理的議論文","answer":"A","analysis":"","hint":""},{"no":"216","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「人生的路途如果沒有突如其來的急彎，怎能見到料想之外的奇風異景？」下列何者最能呼應此句？","option_a":"山重水複疑無路，柳暗花明又一村","option_b":"少年安得長少年，海波尚變為桑田","option_c":"溪雲初起日沉閣，山雨欲來風滿樓","option_d":"人生得意須盡歡，莫使金樽空對月","answer":"A","analysis":"","hint":""},{"no":"217","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「當你不再夢想，便表示對自己和世界感到絕望，於是停止了憧憬與想像，只是無所謂的度過每個毫不珍貴的日子。」這段文字的含義與下列何者最相近？","option_a":"眾人同心，其利斷金","option_b":"只有希望而沒有行動的人，只能靠作夢來收穫所得","option_c":"樂觀者在災難中見希望，悲觀者在希望中見災難","option_d":"人生在追尋的目標，生活缺乏熱情，就如同車頭沒有引擎","answer":"D","analysis":"","hint":""},{"no":"218","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「今天日行萬里，所見可能只是悠悠白雲，除去表示豪情萬丈時，可以大言八天之內，老夫曾在八國首都吃飯大解小解之外，恐怕增長的見識，也有限得很。」（吳魯芹）根據這段文字，下列說明何者正確？","option_a":"作者認為旅遊經驗不等於增廣見聞","option_b":"作者熟知八國首都的文化背景","option_c":"「悠悠白雲」表示虛度光陰，無所作為","option_d":"「日行萬里」之後，獲得的知識量多於讀書萬卷","answer":"A","analysis":"","hint":""},{"no":"219","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「莫道桑楡晚，微霞尚滿天。」（劉禹錫）這句詩流露出什麼樣的心境？（注釋：桑楡：日落時陽光照在桑楡樹上，因此指傍晚，又比喻人的晚年。）","option_a":"衰頹無奈","option_b":"積極樂觀","option_c":"隨波逐流","option_d":"憂國憂民","answer":"B","analysis":"","hint":""},{"no":"220","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「機會，是留給準備好的人。」這句話的含義為何？","option_a":"人人都有機會可以成功","option_b":"只要有適當的機會，就能獲得成功","option_c":"好機會和好人才必須互相搭配","option_d":"充實自我內涵，才能把握住成功的機會","answer":"D","analysis":"","hint":""},{"no":"221","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「埃及風格由一套非常嚴格的法則所構成：坐姿雕像的雙手必須放鬆在膝上，畫中男人的膚色要比女人的更黑，每位埃及神祇的容貌已有所限定。沒有人要求應有「原創性」。相反，能使雕像和大家欽慕的昔日三千紀念像相似，便能被視為最好的藝術家。所以三千多年的埃及藝術，幾乎沒什麼變化。」根據這段文字，下列敘述何者正確？","option_a":"藝術家因崇敬神明，而不敢對神明的容貌作創新","option_b":"最好的埃及藝術家，是指能跳脫傳統、大膽創新者","option_c":"埃及藝術自古以來保有其一致性，而形成鮮明風格","option_d":"埃及藝術遵循寫實主義，呈現事物真實樣貌","answer":"C","analysis":"","hint":""},{"no":"222","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「被毒打而腫起來的，／有兩條鐵鞭的痕跡的背上，／蜈蚣在匍匐　匍匐……／臉上都是皺紋的大地攘極了。」根據詩意，下列何者是這首詩描寫的對象？","option_a":"鞭子","option_b":"軌道","option_c":"河川","option_d":"電線","answer":"B","analysis":"","hint":""},{"no":"223","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「一九八六年，一個法國探險家『發現』了菲律賓的班丹島，從此那裡就變成潛水愛好者的天堂。菲律賓的人口稠密，怎麼可能在現代還有探險家像發現新大陸那樣，宣稱自己發現全新的島嶼呢？很顯然，這個所謂的『發現』，是對於這個法國探險家而言。因此我時時提醒自己，世界一直都在那裡，無知的只是我而已，但是透過旅行，我卻可以『發現』一個全新的自己。」下列敘述何者最符合作者欲傳達的想法？","option_a":"你所愛的事物，別人未必會喜歡","option_b":"不知道的就說不知道，不要裝懂","option_c":"對事物保有懷疑，就能有新發現","option_d":"用新眼光探索，才能發現新世界","answer":"D","analysis":"","hint":""},{"no":"224","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「大禹聖人，猶惜寸陰，至於凡俗，當惜分陰。豈可遊逸，生無益於時，死無聞於後？是自棄也。」這段文字的含義與下列何者最相近？","option_a":"名聲也會隨著生命結束而消逝","option_b":"應把握時光做有意義的事","option_c":"面對困境時不宜自暴自棄","option_d":"即使活得平凡也有平凡的快樂","answer":"B","analysis":"","hint":""},{"no":"225","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L10","source":"康軒B卷","question":"「每天過日子，就像讀一本書一樣的掀開每頁紙，而每天所遇到的人事或煩惱，就是這頁紙上的一句名言或一個警語。」這段文字的含義最接近下列何者？","option_a":"是非只為多開口，煩惱皆因強出頭","option_b":"天下本無事，庸人自擾之","option_c":"見賢思齊焉，見不賢而內自省也","option_d":"來者不善，善者不來","answer":"C","analysis":"","hint":""},{"no":"226","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列選項中的「橫」字，何者讀音與其他三者不同？","option_a":"專「橫」","option_b":"「橫」禍","option_c":"縱「橫」","option_d":"「橫」財","answer":"C","analysis":"","hint":""},{"no":"227","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列「　」中的注音寫成國字後，何組字形相同？","option_a":"心無旁「ㄇㄡˋ」／趨之若「ㄇㄡˋ」","option_b":"肥胖身「ㄑㄩˊ」／「ㄑㄩˊ」逐出境","option_c":"「ㄒㄩㄣˊ」幽訪勝／「ㄒㄩㄣˊ」規蹈矩","option_d":"悠然大「ㄨˋ」／執迷不「ㄨˋ」","answer":"D","analysis":"","hint":""},{"no":"228","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列選項「　」中的字，何組意思前後相同？","option_a":"「解」衣欲睡／大惑不「解」","option_b":"刊「載」新聞／怒聲「載」道","option_c":"球技精「湛」／工夫「湛」深","option_d":"害「羞」臉紅／當眾「羞」辱","answer":"C","analysis":"","hint":""},{"no":"229","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列文句「　」中的成語，何者使用最恰當？","option_a":"他為人謙遜，「目空一切」，令人欽佩","option_b":"看到虐待動物的報導，令大家都「口碑載道」","option_c":"她向來「隨遇而安」，為了要出人頭地而不斷努力","option_d":"她「焚膏繼晷」的讀書，終於考上理想的學校","answer":"D","analysis":"","hint":""},{"no":"230","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列文句「　」中的詞語，何者運用最恰當？","option_a":"他不可一世的「謙抑」態度，讓人病病","option_b":"哥哥「琢磨」了好久，終於想出答案","option_c":"他行動「拮据」，總是需要人在旁邊攙扶","option_d":"妹妹喝咖啡時不小心弄翻了「胸懷」","answer":"B","analysis":"","hint":""},{"no":"231","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列成語，何者運用了譬喻修辭技巧？","option_a":"目若朗星","option_b":"若即若離","option_c":"突如其來","option_d":"今不如昔","answer":"A","analysis":"","hint":""},{"no":"232","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列文句，何者有冗詞贅字？","option_a":"他自幼展現優異的繪畫天分，被譽為「小畢卡索」","option_b":"若是用錯誤的方法努力，到頭來也不過是白忙一場","option_c":"你也應該跟上時代，別再抱有這種過時落伍的想法","option_d":"在我看來，排不排隊，也沒有太大的關係","answer":"C","analysis":"","hint":""},{"no":"233","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"下列文句，何者文意最為通暢？","option_a":"要是你太累，你就可輕鬆跟上我們的步伐","option_b":"由於颱風還未登陸，但已帶來大量的雨水","option_c":"這名歌手即使歌聲動人，還會作曲作詞","option_d":"窗外豔陽天，是他決定不帶傘就出門的","answer":"D","analysis":"","hint":""},{"no":"234","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「何夜無月？何處無竹柏？但少閑人如吾兩人耳！」根據這段，下列何者最適合說明作者被貶謫後此時賞月的心境？","option_a":"忘懷得失，隨遇而安","option_b":"胸中抑鬱，強顏歡笑","option_c":"國仇家恨，念茲在茲","option_d":"事不關己，己不勞心","answer":"A","analysis":"","hint":""},{"no":"235","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"魯賓斯坦指出成功的途徑只有勤奮、苦練。下列敘述，何者表現同樣的成功特質？","option_a":"方仲永無師自通，四歲創作詩文，以寫詩取財富","option_b":"懷素立志練書法，寫破木板仍不輟，終於成名家","option_c":"莫札特六歲時就會作曲，被所有人稱為音樂神童","option_d":"牛頓表示他的成就來自「站在巨人的肩膀上」","answer":"B","analysis":"","hint":""},{"no":"236","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「即使你的資質再好，若沒有經過琢磨，也是一塊沒有什麼價值的璞玉。」這段文字的含義與下列何者最相近？","option_a":"金玉其外，敗絮其中","option_b":"被同一塊石頭絆倒兩次是一種恥辱","option_c":"書中自有千鍾粟，書中自有黃金屋","option_d":"金子，不經過烈火，又怎能純淨晶亮","answer":"D","analysis":"","hint":""},{"no":"237","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「像愛因斯坦之於相對論，像我祖母之於我家。」作者將兩者相提並論的主要原因為何？","option_a":"說明「小兵也可以立大功」","option_b":"兩者都具有功成不居的美德","option_c":"強調勤奮與樸實兩者的重要","option_d":"表現出平凡中見偉大的情操","answer":"B","analysis":"","hint":""},{"no":"238","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「無論什麼事，不是需要先人的遺愛與遺產，即是需要眾人的支持與合作。」這段文字的含義與下列何者最相近？","option_a":"一日之所需，百工斯為備","option_b":"但知行好事，莫要問前程","option_c":"天下無難事，只怕有心人","option_d":"寧可信其有，不可信其無","answer":"A","analysis":"","hint":""},{"no":"239","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「那說話的神情，像是包裹了一顆年輕旅行家的心，陶醉在長久的夢想裡，即使生活多麼艱苦，也要實現。」這段描述老太太的文字，旨在說明下列何事？","option_a":"老太太憑藉己力改變貧困的處境","option_b":"老太太受限於年紀而無法實現夢想","option_c":"老太太擁有的衝勁與熱忱","option_d":"對老太太年輕時的旅行經驗深感佩服","answer":"C","analysis":"","hint":""},{"no":"240","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"關於另一個春天一文的寫作手法，下列敘述何者正確？","option_a":"僅描寫老太太的外在形貌，建立其人物形象","option_b":"運用插敘手法，描述作者在不同地點遇到老太太的情況","option_c":"詳細描述旅途中各個景點的背景知識，藉此加深文章的內涵","option_d":"善用對話刻畫人物，也表現彼此溫暖的情誼","answer":"D","analysis":"","hint":""},{"no":"241","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「常常人家待我們好，我們並不珍惜，或者珍惜得太淺，日久便成了天經地義了。慢慢的忘記做人的禮數，忘於回饋感激。」這段文字旨在說明我們往往如何看待他人的善意？","option_a":"客氣謙讓，再三推辭","option_b":"衷心感謝，銘記在心","option_c":"理所當然，習以為常","option_d":"挑三揀四，忘恩負義","answer":"C","analysis":"","hint":""},{"no":"242","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"陳之藩認為謝天就是要「常常感謝心」。下列諺語，何者具有同樣的含義？","option_a":"留得青山在，不怕沒柴燒","option_b":"一粥一飯，當思來處不易","option_c":"人無千日好，花無百日紅","option_d":"射人先射馬，擒賊先擒王","answer":"B","analysis":"","hint":""},{"no":"243","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「老年人相信自己，中年人患得患失，青年人自認什麼都懂。」根據這段文字，下列說明何者正確？","option_a":"初出茅廬的年輕人，容易驕傲自滿","option_b":"中年人有足夠閱歷，喜歡針砭社會事","option_c":"老年人思考純粹，不容易相信別人","option_d":"若無經過困苦磨練，難以有所成長","answer":"A","analysis":"","hint":""},{"no":"244","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「我認為有志從事寫作，第一要有廣大的同情心，時時體驗人情，觀察物象，然後以溫柔厚之筆，寫出真善美的文章。」（琦君）根據這段文字，想要效法琦君的寫作態度，動筆前應該怎麼做？","option_a":"多閱讀傳遞真善美精神的文章","option_b":"培養開闊的眼界，客觀理性的觀察世間之美","option_c":"杜絕冷漠，試著理解他人的感受","option_d":"保持心境的平和，不受外在影響","answer":"C","analysis":"","hint":""},{"no":"245","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「感受旅途中的景致，比到達終點更加吸引人。」下列何者最能詮釋這句話的精神？","option_a":"享受旅行沿途的風景，使得心靈豐富無比","option_b":"世界是一本書，不旅行的人只讀了一頁","option_c":"生活旅行化，理想是旅行的方向","option_d":"旅行是恢復青春活力的源泉","answer":"A","analysis":"","hint":""},{"no":"246","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「既然今天／沒人認得星星一顆／那麼明日／何妨效皓月一輪」這段詩句的意旨與下列何者最相近？","option_a":"烏雲蔽日，順應天道，以閒暇歸隱山林，悠閒度日","option_b":"懷才不遇要充實自我，以開創屬於自己的舞臺","option_c":"有多少力氣就做多少事，切勿將責任全部攬上身","option_d":"認清自己的興趣，方能規畫最適合的生涯","answer":"B","analysis":"","hint":""},{"no":"247","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「行程特色餐廳：黃金牧場無人不曉，明洞最美味的烤肉，受外國遊客喜歡的高人氣餐廳，帶給您難忘的烤肉饗宴。服務人員會測定烤盤溫度，在最佳的溫度下，烤出美味鮮嫩的肉品。店內裝潢以黃金原木色調為主，營造出明亮溫暖的用餐環境。」根據這段旅遊資訊，下列敘述何者正確？","option_a":"服務人員會主動測定烤盤溫度，確保烹調食物的最佳條件","option_b":"該店受遊客歡迎的原因是交通方便而且風景絕佳","option_c":"店內裝潢低調，為營造氣氛而減少照明","option_d":"該店設點於明洞一帶，並提供烤肉與火鍋","answer":"A","analysis":"","hint":""},{"no":"248","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「夫善游者溺，善騎者墜，各以其所好，反自為禍。」（淮南子）這段文字旨在提醒人下列何事？","option_a":"命中注定，一物剋一物","option_b":"謙遜謹慎，勿恃才傲物","option_c":"過猶不及，應恰如其分","option_d":"善惡有報，不可為非作歹","answer":"B","analysis":"","hint":""},{"no":"249","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「子云：『君子貴人而賤己，先人而後己，則民作讓。』故稱人之君曰君，＿＿＿＿。」（禮記）根據文意，畫線處填入下列何者最恰當？","option_a":"稱己之君曰聖上","option_b":"君之稱人曰陛下","option_c":"稱君之人曰賢德","option_d":"自稱其君曰寡君","answer":"D","analysis":"","hint":""},{"no":"250","subject":"國文","grade":"七年級","exam":"第三次段考","unit":"L7~10","source":"康軒B卷","question":"「社會愈富裕，沒感覺的人似乎愈來愈多。沒感覺其實是心靈貧困的徵候，因為心靈的富有不在於擁有許多、經歷許多，而在於感覺許多。無法有許多感覺的人，就是心靈上的窮人，他們是富裕社會裡另一種常見的新貧階級。」（王溢嘉）這段文字的主旨為何？","option_a":"不用在乎他人的感覺，順從自己就好","option_b":"社會上窮困的人無法獲得富裕的心靈","option_c":"富裕社會的新貧階級，指的是知識不足的人","option_d":"喚醒知覺，才能成為一個心靈富裕的人","answer":"D","analysis":"","hint":""},{"no":"1","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"The car _____ not there yesterday morning.","option_a":"is","option_b":"was","option_c":"be","option_d":"were","answer":"B","analysis":"主詞 car 單數，過去式 be 用 was。","hint":"單數+was"},{"no":"2","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: _____ there many fish in the sea years ago? B: Yes. Many people fished（釣魚）here.","option_a":"Is","option_b":"Are","option_c":"Was","option_d":"Were","answer":"D","analysis":"fish 為複數且過去式，用 Were。","hint":"複數過去+Were"},{"no":"3","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: Were you at the Great Movie Theater the day before yesterday? B: No, I _____, but my friends _____.","option_a":"was; weren't","option_b":"wasn't; were","option_c":"were; wasn't","option_d":"weren't; was","answer":"B","analysis":"主詞 I 配 wasn't，friends 為複數配 were。","hint":"I wasn't/復were"},{"no":"4","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"My parents _____ in the USA _____ last year.","option_a":"was; in","option_b":"were; in","option_c":"was; ×","option_d":"were; ×","answer":"D","analysis":"parents 為複數用 were；last year 前不加介系詞。","hint":"複數were+裸時間"},{"no":"5","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: _____ you clean your bedroom? B: Yes. It's very clean now.","option_a":"Can","option_b":"Are","option_c":"Did","option_d":"Were","answer":"C","analysis":"一般動詞過去式疑問句用 Did。","hint":"過去式問句Did"},{"no":"6","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"Mr. and Mrs. Bateman _____ our teachers before, but they _____ now.","option_a":"are; aren't","option_b":"were; aren't","option_c":"are; weren't","option_d":"were; weren't","answer":"B","analysis":"以前用 were，現在用 aren't。","hint":"過去were現在aren't"},{"no":"7","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"Casey didn't _____ TV last night. He was busy with his homework.","option_a":"watch","option_b":"watches","option_c":"watching","option_d":"watched","answer":"A","analysis":"didn't 後接原形動詞 watch。","hint":"didn't+原形"},{"no":"8","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: _____ were your brothers? B: At the park with their friends.","option_a":"Who","option_b":"How","option_c":"Which","option_d":"Where","answer":"D","analysis":"答地點（At the park），故問 Where。","hint":"問地點"},{"no":"9","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: There's mud（泥巴）on your car. Didn't you wash it this afternoon? B: Yes, I _____. Where did the mud come from?","option_a":"did","option_b":"didn't","option_c":"wasn't","option_d":"washed","answer":"A","analysis":"否定疑問句肯定回答用 Yes, I did。","hint":"肯答用did"},{"no":"10","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"The baby bird was an egg not long _____.","option_a":"ago","option_b":"after","option_c":"later","option_d":"then","answer":"A","analysis":"「不久前」用 not long ago。","hint":"ago=以前"},{"no":"11","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: What _____ you do in your room? B: I painted and listened to music.","option_a":"do","option_b":"did","option_c":"can","option_d":"were","answer":"B","analysis":"回答為過去式，問句用 did。","hint":"過去式問句"},{"no":"12","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: Did you enjoy St. Louis Mountain? B: Yes! I _____ to the top（頂部）, and it _____ beautiful up there.","option_a":"hike; is","option_b":"hiking; is","option_c":"hiked; was","option_d":"am hiking; was","answer":"C","analysis":"過去動作用 hiked，連綴動詞用 was。","hint":"過去 hiked+was"},{"no":"13","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: How was the dinner with Vincent? B: ____________ We both enjoyed it.","option_a":"It was good.","option_b":"I burned the food.","option_c":"The dinner is ready.","option_d":"We can picnic at the park.","answer":"A","analysis":"答晚餐感受用 It was good。","hint":"答感受"},{"no":"14","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: ____________ B: I visited a museum.","option_a":"Where was the museum?","option_b":"What did you do last Friday?","option_c":"Were you at the museum, too?","option_d":"When did you go to the museum?","answer":"B","analysis":"答過去做的事，故問 What did you do。","hint":"問做什麼"},{"no":"15","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: Flora didn't come home today. B: ____________ Oh, she's at May's house tonight（今晚）.","option_a":"What's next?","option_b":"What happened?","option_c":"How did it happen?","option_d":"How was everything?","answer":"B","analysis":"得知異狀問 What happened。","hint":"問怎麼了"},{"no":"16","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: Where was Wendy at that time? B: ____________","option_a":"She was busy then.","option_b":"She wasn't on the hill.","option_c":"She is camping by the river.","option_d":"She was at her friend's place.","answer":"D","analysis":"問地點用過去式 was at 答地點。","hint":"答過去地點"},{"no":"17","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: _____ did you play with at school today? B: Mike and Taylor.","option_a":"How","option_b":"Who","option_c":"What","option_d":"When","answer":"B","analysis":"答人名 Mike and Taylor，故問 Who。","hint":"問是誰"},{"no":"18","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"I usually visited my grandma on the weekend, but my sister never _____.","option_a":"was","option_b":"did","option_c":"wasn't","option_d":"didn't","answer":"B","analysis":"代替前述一般動詞過去式用 did。","hint":"代動詞用did"},{"no":"19","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: What happened _____ Ruth? She is so sad. B: Her mouse died.","option_a":"at","option_b":"in","option_c":"on","option_d":"to","answer":"D","analysis":"happen to + 人/事 表「發生在…」。","hint":"happen to+人"},{"no":"20","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"A卷L5","question":"A: This park is like a forest. There are over ten _____ of trees. B: Yeah, it's big and beautiful.","option_a":"rows","option_b":"ways","option_c":"stops","option_d":"plants","answer":"A","analysis":"「一排排的樹」用 rows of trees。","hint":"rows of trees"},{"no":"21","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"I was at Mary's place an hour _____. We watched a movie together.","option_a":"before","option_b":"last","option_c":"ago","option_d":"today","answer":"C","analysis":"「一小時前」用 an hour ago。","hint":"ago=以前"},{"no":"22","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"I didn't watch TV on Friday, but my sister _____.","option_a":"does","option_b":"watches","option_c":"did","option_d":"watched","answer":"C","analysis":"代替前述肯定的一般動詞過去式用 did。","hint":"代動詞用did"},{"no":"23","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: When did we visit the art museum? I miss it already（已經）. B: _____.","option_a":"Now","option_b":"Later","option_c":"This Saturday","option_d":"The day before yesterday","answer":"D","analysis":"問 When did，須答過去時間。","hint":"過去時間"},{"no":"24","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"It _____ very hot this year, but it _____ not hot two years ago.","option_a":"is; did","option_b":"is; was","option_c":"was; is","option_d":"was; did","answer":"B","analysis":"this year 用 is；two years ago 用 was。","hint":"現是+過去was"},{"no":"25","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: You didn't talk to Ian about school. B: I was too busy. Christmas is this Thursday, so I _____ to him then.","option_a":"did","option_b":"can talk","option_c":"talked","option_d":"didn't talk","answer":"B","analysis":"未來打算「可以跟他談」，用 can talk。","hint":"未來can+原形"},{"no":"26","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"I climbed a mountain with my friends last _____. We enjoyed it very much.","option_a":"October","option_b":"morning","option_c":"month","option_d":"years","answer":"A","analysis":"last 後接時間名詞，October 為月份。","hint":"last+月份"},{"no":"27","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: Were you at your house at six this evening? B: No, I _____.","option_a":"wasn't","option_b":"am not","option_c":"weren't","option_d":"didn't","answer":"A","analysis":"主詞 I 過去式否定用 wasn't。","hint":"I+wasn't"},{"no":"28","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"Jessie loves this river. She camps _____ it once a year.","option_a":"on","option_b":"in","option_c":"by","option_d":"above","answer":"C","analysis":"「在河邊」露營用 by（在…旁）。","hint":"河邊用 by"},{"no":"29","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: What _____ this morning? B: I practiced the guitar at home.","option_a":"were you","option_b":"can you do","option_c":"did you do","option_d":"are you doing","answer":"C","analysis":"答過去做的事，問句用 did you do。","hint":"過去式問句"},{"no":"30","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"Didn't Annie _____ you a few days ago?","option_a":"visits","option_b":"visited","option_c":"visiting","option_d":"visit","answer":"D","analysis":"Didn't 後接原形動詞 visit。","hint":"Didn't+原形"},{"no":"31","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"The music was great, and everyone _____ about it after the concert.","option_a":"talks","option_b":"talked","option_c":"talking","option_d":"talking","answer":"B","analysis":"演唱會後為過去式，動詞用 talked。","hint":"過去式 talked"},{"no":"32","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: ____________ B: I was with my cousin.","option_a":"When were you there?","option_b":"How were you?","option_c":"Where was your cousin?","option_d":"Who were you with?","answer":"D","analysis":"答和某人一起，故問 Who were you with。","hint":"問跟誰"},{"no":"33","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: ____________ B: The coffee shop is seldom busy at this time.","option_a":"We don't have time for coffee.","option_b":"There are only a few people inside.","option_c":"My friend is a clerk in the shop.","option_d":"There's a long wait for a table for two.","answer":"B","analysis":"對應「店常很少人」，前句應講店裡人少。","hint":"店裡人少"},{"no":"34","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: Kristen was very sad at school today. ____________ B: Her dog is dead.","option_a":"Where was she?","option_b":"How come?","option_c":"What did you do?","option_d":"Was she dead?","answer":"B","analysis":"問原因用 How come（怎麼會這樣）。","hint":"問原因"},{"no":"35","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"B卷L5","question":"A: Look at these pictures, Mom. You play basketball? B: That was a long time ago. ____________","option_a":"It was yesterday.","option_b":"I practice basketball now.","option_c":"I can't do that now.","option_d":"Basketball players make a lot of money.","answer":"C","analysis":"已年長，現在沒辦法打，故 I can't do that now。","hint":"現在不行"},{"no":"36","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"Peter _____ by the lake with his friends last weekend.","option_a":"camps","option_b":"camped","option_c":"is camping","option_d":"camp","answer":"B","analysis":"last weekend 為過去，動詞用 camped。","hint":"過去式 camped"},{"no":"37","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"Vivian didn't _____ English at home yesterday.","option_a":"study","option_b":"studying","option_c":"studied","option_d":"is studying","answer":"A","analysis":"didn't 後接原形動詞 study。","hint":"didn't+原形"},{"no":"38","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"Samuel _____ a lot before the game last month, but Joseph _____.","option_a":"practices; doesn't","option_b":"is practicing; doesn't","option_c":"practiced; didn't","option_d":"practiced; doesn't","answer":"C","analysis":"last month 為過去，皆用過去式。","hint":"過去式皆 did"},{"no":"39","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: What _____ you do this morning? B: I exercised and played the piano.","option_a":"do","option_b":"did","option_c":"were","option_d":"are","answer":"B","analysis":"答過去式，問句用 did。","hint":"過去式問句"},{"no":"40","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: Who _____ you with last night? B: I _____ with my dog.","option_a":"are; was","option_b":"were; am","option_c":"are; am","option_d":"were; was","answer":"D","analysis":"you 配 were，I 配 was。","hint":"you were/I was"},{"no":"41","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: Did Miranda _____ the house? B: No, she _____.","option_a":"cleans; doesn't","option_b":"cleaned; didn't","option_c":"cleaning; doesn't","option_d":"clean; didn't","answer":"D","analysis":"Did 後接原形，否定簡答用 didn't。","hint":"Did+原形/didn't"},{"no":"42","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: _____ did you last go to a museum? B: A few weeks ago.","option_a":"Which","option_b":"Where","option_c":"When","option_d":"What","answer":"C","analysis":"答時間 A few weeks ago，問 When。","hint":"問時間"},{"no":"43","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: _____ Janet a doctor before? B: Yes, she _____.","option_a":"Was; was","option_b":"Is; was","option_c":"Were; is","option_d":"Were; was","answer":"A","analysis":"主詞 Janet 過去式用 Was/was。","hint":"Janet+was"},{"no":"44","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"Colin's rabbit _____ last Monday. He is very sad.","option_a":"died","option_b":"dead","option_c":"die","option_d":"is dead","answer":"A","analysis":"last Monday 為過去，動詞用 died。","hint":"過去式 died"},{"no":"45","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"My grandpa was an art teacher 20 years _____.","option_a":"before","option_b":"ago","option_c":"then","option_d":"last","answer":"B","analysis":"「20 年前」用 20 years ago。","hint":"ago=以前"},{"no":"46","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: ____________ B: It died last Saturday.","option_a":"Was your dog in trouble?","option_b":"What happened to your dog?","option_c":"When did you walk your dog?","option_d":"Where were you and your dog last weekend?","answer":"B","analysis":"答狗死了，故問 What happened to your dog。","hint":"問怎麼了"},{"no":"47","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: When did Thomas eat the burger on the table? B: ____________","option_a":"In the kitchen.","option_b":"Fifteen minutes ago.","option_c":"It was warm yesterday.","option_d":"That was really yummy.","answer":"B","analysis":"問 When，答過去時間 Fifteen minutes ago。","hint":"答時間"},{"no":"48","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: ____________ B: He visited an island and enjoyed it a lot.","option_a":"Was Marcus on the island then?","option_b":"What did Marcus do last weekend?","option_c":"Did Marcus go to the island at that time?","option_d":"When did Marcus go to the island?","answer":"B","analysis":"答過去活動，故問 What did he do。","hint":"問做什麼"},{"no":"49","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: How was the concert yesterday? B: ____________","option_a":"It was really great.","option_b":"Were you at the concert then?","option_c":"It was on January 22.","option_d":"Don't you see the singer on the stage?","answer":"A","analysis":"How was 答感受 It was really great。","hint":"答感受"},{"no":"50","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L5","source":"C卷L5","question":"A: ____________ B: Yes. There were a lot of trees at this beach.","option_a":"Were there a lot of trees here?","option_b":"Did Shelly plant a lot of trees?","option_c":"When did Emma go to the beach?","option_d":"Were there beautiful beaches on the island?","answer":"A","analysis":"答 There were 樹很多，問 Were there。","hint":"Were there+複數"},{"no":"51","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: Where's Katherine? She's not in her office. B: She _____ to her uncle's company.","option_a":"go","option_b":"goes","option_c":"went","option_d":"going","answer":"C","analysis":"答她不在辦公室，過去動作用 went。","hint":"過去式 went"},{"no":"52","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"The chocolate cake was so good, so I _____ it all.","option_a":"eat","option_b":"ate","option_c":"can eat","option_d":"am eating","answer":"B","analysis":"was 為過去，後句也用過去式 ate。","hint":"過去式 ate"},{"no":"53","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: How _____ Cindy and her husband meet? B: They met at a friend's party. And I was the friend. A: Cool!","option_a":"do","option_b":"can","option_c":"did","option_d":"were","answer":"C","analysis":"答 They met（過去式），問句用 did。","hint":"過去式問句"},{"no":"54","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: Did John _____ here yesterday? B: Yes, he _____ with his aunt.","option_a":"came; came","option_b":"come; came","option_c":"came; comes","option_d":"come; comes","answer":"B","analysis":"Did 後接原形 come，主句過去式 came。","hint":"Did+原形/過去式"},{"no":"55","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"Brad read the book, Green Eyes, many times, but his sister _____.","option_a":"didn't","option_b":"isn't","option_c":"wasn't","option_d":"doesn't","answer":"A","analysis":"代替前述一般動詞過去式，否定用 didn't。","hint":"代動詞 didn't"},{"no":"56","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: ____________ How was the trip? B: I had a good time; the sights were great, and the food was yummy.","option_a":"Safe travels!","option_b":"Welcome home!","option_c":"Have a good day!","option_d":"Enjoy your holiday!","answer":"B","analysis":"對方剛旅行回家，說 Welcome home。","hint":"歡迎回家"},{"no":"57","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: These pictures are works of art. ____________ B: The little girl over there did. A: Wow!","option_a":"Who drew them?","option_b":"How did you like them?","option_c":"When did you put them here?","option_d":"Why didn't I see them before?","answer":"A","analysis":"答某人畫的，故問 Who drew them。","hint":"問是誰畫"},{"no":"58","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: ____________ It's so cute. B: I bought it from the gift shop in the zoo.","option_a":"How much is this cup?","option_b":"Where did you get the cup?","option_c":"Why didn't you buy that cup?","option_d":"What do you think of the cup?","answer":"B","analysis":"答購買地點，故問 Where did you get。","hint":"問哪裡買"},{"no":"59","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: Let's climb to the top（頂部）. It must be（一定是）beautiful up there. B: ____________ I went up there with my sister a few days ago. It was just okay. A: I see.","option_a":"How cool!","option_b":"What else?","option_c":"How was it?","option_d":"You know what?","answer":"D","analysis":"想告知新事情用 You know what。","hint":"你知道嗎"},{"no":"60","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: Let's go to the movies this weekend. What do you think? B: Great. What's in _____ now? A: Let's check.","option_a":"markets","option_b":"temples","option_c":"theaters","option_d":"bookstores","answer":"C","analysis":"看電影所在地是電影院（theaters）。","hint":"電影院"},{"no":"61","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"A卷L6","question":"A: _____ sugar and flour, what else do we need? B: We need some eggs, too.","option_a":"For","option_b":"Just","option_c":"Besides","option_d":"Behind","answer":"C","analysis":"「除了…還」用 Besides（除…之外）。","hint":"除了=Besides"},{"no":"62","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: _____ you at the library at that time? B: Yes. I _____ there with Betty.","option_a":"Are; am","option_b":"Are; was","option_c":"Were; am","option_d":"Were; was","answer":"D","analysis":"at that time 過去時間，皆用過去式 were/was。","hint":"過去式 were/was"},{"no":"63","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: _____ didn't Fred buy that watch? B: He didn't like its color.","option_a":"Why","option_b":"How","option_c":"When","option_d":"Where","answer":"A","analysis":"答原因（不喜歡顏色），故問 Why。","hint":"問原因"},{"no":"64","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: _____ they home yesterday? B: Yes. They _____ go to school because they were sick.","option_a":"Are; don't","option_b":"Are; didn't","option_c":"Were; don't","option_d":"Were; didn't","answer":"D","analysis":"yesterday 過去，主詞 they 用 Were/didn't。","hint":"過去 were/didn't"},{"no":"65","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: Who _____ in the kitchen last night? B: Sam and I were in the kitchen.","option_a":"is","option_b":"are","option_c":"was","option_d":"were","answer":"C","analysis":"Who 視為單數，過去式用 was。","hint":"Who+was"},{"no":"66","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"Sara was at the playground, but her brothers _____.","option_a":"isn't","option_b":"wasn't","option_c":"aren't","option_d":"weren't","answer":"D","analysis":"her brothers 複數過去式，用 weren't。","hint":"複數+weren't"},{"no":"67","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: Are you close（親近的）to your uncle? B: Yes. I _____ with him for two years before high school.","option_a":"live","option_b":"lived","option_c":"living","option_d":"am living","answer":"B","analysis":"before high school 為過去，動詞用 lived。","hint":"過去式 lived"},{"no":"68","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"My dad didn't go to the church, but my mom _____.","option_a":"is","option_b":"did","option_c":"was","option_d":"does","answer":"B","analysis":"代替前述一般動詞過去式肯定用 did。","hint":"代動詞用 did"},{"no":"69","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"Kim went to the flower shop an hour _____. Now she is resting at home.","option_a":"ago","option_b":"then","option_c":"later","option_d":"still","answer":"A","analysis":"「一小時前」用 an hour ago。","hint":"ago=以前"},{"no":"70","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: Where _____ Olive last week? B: In the mountains. She camped for a week.","option_a":"is","option_b":"did","option_c":"was","option_d":"does","answer":"C","analysis":"last week 過去，主詞 Olive 用 was。","hint":"過去式 was"},{"no":"71","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"I couldn't buy anything at the market because I _____ my money this morning.","option_a":"lost","option_b":"lose","option_c":"can lose","option_d":"am losing","answer":"A","analysis":"this morning 已過去，動詞用 lost。","hint":"過去式 lost"},{"no":"72","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: Did you see Joseph at the park last night? B: Yes, but I could _____ wrong（錯誤的）. It was dark.","option_a":"×","option_b":"be","option_c":"am","option_d":"was","answer":"B","analysis":"could 後接原形動詞 be。","hint":"could+be"},{"no":"73","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: ____________ B: We swam and walked around the beach.","option_a":"What did you do at the beach?","option_b":"Why didn't you like the beach?","option_c":"When did you go to the beach?","option_d":"Who were you with at the beach?","answer":"A","analysis":"答過去做的活動，故問 What did you do。","hint":"問做什麼"},{"no":"74","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: Where were you at 6 p.m. yesterday? B: ____________","option_a":"I was late again.","option_b":"I was eight then.","option_c":"I was on my way home.","option_d":"I didn't visit my grandma.","answer":"C","analysis":"答地點，I was on my way home。","hint":"答過去地點"},{"no":"75","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: I can't join the school baseball team. B: ____________ You're good at baseball. A: I don't have time. I help my dad on the farm every day.","option_a":"How come?","option_b":"Isn't that cool?","option_c":"You know what?","option_d":"How do you like it?","answer":"A","analysis":"驚訝詢問原因用 How come。","hint":"問原因"},{"no":"76","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"A: ____________ B: I turned it off because the baby is sleeping.","option_a":"Did the baby cry?","option_b":"Why did the music stop?","option_c":"What happened to the baby?","option_d":"Did you read a story to the baby?","answer":"B","analysis":"答原因（嬰兒在睡），故問音樂停的原因。","hint":"問為何停"},{"no":"77","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"A卷L56","question":"We didn't have food with us at that time, so we didn't _____ at the park.","option_a":"picnic","option_b":"climb","option_c":"row","option_d":"fall","answer":"A","analysis":"沒帶食物所以無法野餐（picnic）。","hint":"野餐=picnic"},{"no":"78","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"It was my birthday yesterday, and my brother _____ a cake for me. It was really yummy.","option_a":"can make","option_b":"makes","option_c":"made","option_d":"is making","answer":"C","analysis":"yesterday 為過去，動詞用 made。","hint":"過去式 made"},{"no":"79","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"The boy _____ everything on his plate because he was hungry.","option_a":"eat","option_b":"ate","option_c":"eats","option_d":"is eating","answer":"B","analysis":"was hungry 為過去，動詞用 ate。","hint":"過去式 ate"},{"no":"80","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: Where were you _____ the day last Sunday? B: I was at church.","option_a":"on","option_b":"at","option_c":"from","option_d":"during","answer":"D","analysis":"「在那天當中」用 during the day。","hint":"during=期間"},{"no":"81","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"In the video, the singer talked about the story _____ her new song \"Birthday Cake.\" It's about her thirtieth birthday.","option_a":"behind","option_b":"besides","option_c":"like","option_d":"during","answer":"A","analysis":"「歌曲背後的故事」用 behind。","hint":"背後=behind"},{"no":"82","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"The woman can speak English. She learned it _____.","option_a":"now","option_b":"then","option_c":"at that time","option_d":"at a young age","answer":"D","analysis":"「在年輕時」用 at a young age。","hint":"at a young age"},{"no":"83","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: Why _____ Jamie go to the movies with you last Sunday? B: Because she _____ to the doctor.","option_a":"did; went","option_b":"didn't; goes","option_c":"didn't; went","option_d":"did; goes","answer":"C","analysis":"答原因看醫生，故問 Why didn't；過去式 went。","hint":"didn't+原形/went"},{"no":"84","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"Holly didn't _____ a rest on the bus because there were too many people.","option_a":"needed","option_b":"took","option_c":"need","option_d":"take","answer":"D","analysis":"didn't 後接原形動詞，take a rest（休息）。","hint":"take a rest"},{"no":"85","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"We traveled all the way to the famous restaurant. _____, we couldn't eat there because it wasn't open.","option_a":"Sadly","option_b":"Luckily","option_c":"In this way","option_d":"Little by little","answer":"A","analysis":"餐廳沒開很可惜，用 Sadly。","hint":"可惜=Sadly"},{"no":"86","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: What did you two do all day? B: We saw a movie. _____ that, we also visited a flea market.","option_a":"During","option_b":"Besides","option_c":"Thanks to","option_d":"Because of","answer":"B","analysis":"「除此之外」用 Besides。","hint":"除外=Besides"},{"no":"87","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: Why is the cat under the sofa? B: He's hiding _____ everyone because he doesn't like people.","option_a":"×","option_b":"by","option_c":"from","option_d":"with","answer":"C","analysis":"「躲避某人」用 hide from。","hint":"hide from"},{"no":"88","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: It's not a long way from our hotel to the famous temple. ____________ B: Sure. And you know what? We can just walk there.","option_a":"Let's go see all the sights.","option_b":"I'm on my way to the temple.","option_c":"Why don't we take a trip there?","option_d":"I'm not tired, so let's just walk.","answer":"C","analysis":"提議去那裡，用 Why don't we。","hint":"提議句"},{"no":"89","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: At what age did he go to the USA? B: ____________","option_a":"He is only nine.","option_b":"He went there five years ago.","option_c":"He was twenty-two years old then.","option_d":"He lived there for three years.","answer":"C","analysis":"答幾歲時去，用 He was 22 years old then。","hint":"答年齡"},{"no":"90","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: Why are you here? Don't you have a meeting（會議）? B: I just came from there. ____________, so I'm home early.","option_a":"I don't have a meeting","option_b":"The meeting didn't last long","option_c":"I'm late for the meeting","option_d":"The meeting is next Wednesday","answer":"B","analysis":"早回家因會議很短，The meeting didn't last long。","hint":"會議短"},{"no":"91","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: What do you think about Rose? B: ____________ I can't live without（沒有）her.","option_a":"She's the love of my life.","option_b":"We were so in love before.","option_c":"Her love is never enough for me.","option_d":"My love for her died after some time.","answer":"A","analysis":"不能沒有她，故說 She's the love of my life。","hint":"我的最愛"},{"no":"92","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"B卷L6","question":"A: You went to that restaurant, right? ____________ B: It was good. The food was yummy.","option_a":"What did you get?","option_b":"Did they sell food?","option_c":"Where did you go?","option_d":"How did you like it?","answer":"D","analysis":"答感受 It was good，問 How did you like it。","hint":"問感受"},{"no":"93","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: I didn't see you at work yesterday afternoon. Where _____ you at that time? B: At the beach.","option_a":"do","option_b":"did","option_c":"are","option_d":"were","answer":"D","analysis":"at that time 過去時間，主詞 you 用 were。","hint":"you+were"},{"no":"94","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Did you go to the theater yesterday? B: No, I _____. I was home all day.","option_a":"did","option_b":"didn't","option_c":"was","option_d":"wasn't","answer":"B","analysis":"Did 問句否定簡答用 didn't。","hint":"Did/didn't"},{"no":"95","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Is your mother here? B: No. She went to the market _____.","option_a":"now","option_b":"then","option_c":"an hour ago","option_d":"every Thursday","answer":"C","analysis":"went 為過去式，搭過去時間 an hour ago。","hint":"過去+ago"},{"no":"96","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Do you know Sam Adams? B: No, but I _____ his sister Amy. I _____ her at a bookstore the other day.","option_a":"know; met","option_b":"know; meet","option_c":"knew; met","option_d":"knew; meet","answer":"A","analysis":"現在認識用 know；過去遇見用 met。","hint":"know/met"},{"no":"97","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: John was sad because he couldn't go to the party. B: _____ he there? I saw him at the party.","option_a":"Didn't","option_b":"Was","option_c":"Were","option_d":"Wasn't","answer":"D","analysis":"否定疑問反問，主詞 he 過去式用 Wasn't。","hint":"Wasn't+he"},{"no":"98","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"Jerry died _____ a young age. He was only twenty-one then.","option_a":"on","option_b":"in","option_c":"at","option_d":"for","answer":"C","analysis":"「在年輕時」用 at a young age。","hint":"at+年齡"},{"no":"99","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"Come out, Jay! Why are you hiding _____ me?","option_a":"to","option_b":"at","option_c":"on","option_d":"from","answer":"D","analysis":"躲避某人用 hide from。","hint":"hide from"},{"no":"100","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"I _____ have breakfast this morning. I _____ very hungry now.","option_a":"don't; am","option_b":"don't; was","option_c":"didn't; am","option_d":"didn't; was","answer":"C","analysis":"this morning 已過去用 didn't；now 用 am。","hint":"didn't+am"},{"no":"101","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: _____ milk, what else do we need? B: We also need some apples.","option_a":"Just","option_b":"Besides","option_c":"Because","option_d":"Then","answer":"B","analysis":"「除了…還」用 Besides。","hint":"除外=Besides"},{"no":"102","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Where was Alice yesterday evening? B: She was at home _____.","option_a":"ago","option_b":"then","option_c":"just","option_d":"later","answer":"B","analysis":"「那時候」用 then。","hint":"那時=then"},{"no":"103","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"My brother fought with his teacher today. He is _____ trouble.","option_a":"on","option_b":"at","option_c":"for","option_d":"in","answer":"D","analysis":"「有麻煩」固定用 in trouble。","hint":"in trouble"},{"no":"104","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Diane's coffee shop is always full of people. B: Oh, yes. ____________","option_a":"The shop is never busy.","option_b":"She's making a lot of money.","option_c":"The shop is not doing all right.","option_d":"She lost everything, so she's selling the shop.","answer":"B","analysis":"店裡總是滿座，所以賺很多錢。","hint":"生意好"},{"no":"105","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: How was your day with Jane? B: Great! ____________ She treated me to some yummy pizza.","option_a":"We didn't visit all the sights.","option_b":"We were on the way to the temple.","option_c":"We had a great meal at a restaurant.","option_d":"Let's take a trip to a department store.","answer":"C","analysis":"她請吃披薩，故我們在餐廳吃了大餐。","hint":"吃大餐"},{"no":"106","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Jennifer is crying. How come? B: ____________","option_a":"Yes, she's crying.","option_b":"Right. Let's stop her.","option_c":"She just fell off the chair.","option_d":"No, she didn't come to school today.","answer":"C","analysis":"答原因（從椅子上跌下來）。","hint":"答原因"},{"no":"107","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: ____________ It was on the table. B: Sorry. I drank your hot tea because I was cold.","option_a":"Were you cold?","option_b":"Did you make some tea?","option_c":"What did you get from the shop?","option_d":"What happened to my tea?","answer":"D","analysis":"對方喝了我的茶，問 What happened to my tea。","hint":"問怎麼了"},{"no":"108","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"B卷L56","question":"A: Is this singer famous? B: No. ____________","option_a":"He's very popular in the USA.","option_b":"Everyone knows him.","option_c":"Only a few people know about him.","option_d":"A lot of people like him.","answer":"C","analysis":"答 No 表示不有名，故僅少數人知道。","hint":"少數人知"},{"no":"109","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"It was rainy, so only a few people _____ to the park.","option_a":"go","option_b":"goes","option_c":"going","option_d":"went","answer":"D","analysis":"was rainy 為過去，動詞用 went。","hint":"過去式 went"},{"no":"110","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"Tiana didn't _____ to the library yesterday. She _____ to the museum.","option_a":"went; went","option_b":"go; go","option_c":"go; went","option_d":"went; go","answer":"C","analysis":"didn't 後接原形 go；後句過去式 went。","hint":"didn't+原形/went"},{"no":"111","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: Didn't you _____ your homework last night? B: No, I _____ do it.","option_a":"did; did","option_b":"do; did","option_c":"did; didn't","option_d":"do; didn't","answer":"D","analysis":"Didn't 後接原形；簡答否定用 didn't。","hint":"Didn't+原形/didn't"},{"no":"112","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"James _____ a lot of food because he was very hungry.","option_a":"ate","option_b":"eat","option_c":"eats","option_d":"is eating","answer":"A","analysis":"was 為過去，動詞用 ate。","hint":"過去式 ate"},{"no":"113","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"Ava only _____ for three hours last night. She is tired now.","option_a":"sleep","option_b":"slept","option_c":"sleeps","option_d":"sleeping","answer":"B","analysis":"last night 為過去，動詞用 slept。","hint":"過去式 slept"},{"no":"114","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"It was Christmas yesterday, and my family _____ a big meal together.","option_a":"has","option_b":"had","option_c":"have","option_d":"is having","answer":"B","analysis":"yesterday 為過去，動詞用 had。","hint":"過去式 had"},{"no":"115","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"Janice _____ a book at that bookstore yesterday.","option_a":"bought","option_b":"buy","option_c":"buys","option_d":"can buy","answer":"A","analysis":"yesterday 為過去，動詞用 bought。","hint":"過去式 bought"},{"no":"116","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"Olivia took her son to the museum _____.","option_a":"now","option_b":"the other day","option_c":"next Monday","option_d":"next weekend","answer":"B","analysis":"took 為過去式，搭過去時間 the other day。","hint":"過去+the other day"},{"no":"117","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: Why _____ you come to the party? B: I was very busy.","option_a":"didn't","option_b":"wasn't","option_c":"don't","option_d":"can't","answer":"A","analysis":"回答過去原因，問句用 didn't。","hint":"Why didn't+原形"},{"no":"118","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: Why did Sara _____ a cake? B: It is her mother's birthday today.","option_a":"made","option_b":"makes","option_c":"make","option_d":"making","answer":"C","analysis":"Did 後接原形動詞 make。","hint":"Did+原形"},{"no":"119","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: Welcome to my home, Tina and Sheree. B: ____________ How are you?","option_a":"You know what?","option_b":"Nice! Thank you, Uncle Bill.","option_c":"Good to see you again, Uncle Bill.","option_d":"You can go see the sights, Uncle Bill.","answer":"C","analysis":"再次見面打招呼用 Good to see you again。","hint":"再見面問候"},{"no":"120","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: We were on the train for seven hours. B: ____________","option_a":"It is very near the school.","option_b":"I can take you there.","option_c":"I just went there with a friend.","option_d":"You really traveled a long way.","answer":"D","analysis":"搭七小時車表示路程很遠。","hint":"路程遠"},{"no":"121","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L6","source":"C卷L6","question":"A: ____________ B: I just had lunch thirty minutes ago.","option_a":"What are you eating?","option_b":"Where is the restaurant?","option_c":"What time did you have dinner?","option_d":"Why don't you get some snacks?","answer":"D","analysis":"B答剛吃過，A 應為提議吃點心。","hint":"提議零食"},{"no":"122","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"I _____ in the classroom yesterday morning, not in the library.","option_a":"am","option_b":"was","option_c":"do","option_d":"did","answer":"B","analysis":"yesterday morning 為過去，主詞 I 用 was。","hint":"I+was"},{"no":"123","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: _____ Bruce do his homework last night? B: No, he _____.","option_a":"Does; didn't","option_b":"Didn't; did","option_c":"Did; doesn't","option_d":"Did; didn't","answer":"D","analysis":"last night 過去式問句用 Did，否定簡答 didn't。","hint":"Did/didn't"},{"no":"124","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"Oliver _____ a sad movie on TV an hour ago, and he is still crying now.","option_a":"watch","option_b":"watches","option_c":"watched","option_d":"is watching","answer":"C","analysis":"an hour ago 為過去，動詞用 watched。","hint":"過去式 watched"},{"no":"125","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"Fiona _____ to school today; she was sick.","option_a":"didn't go","option_b":"doesn't go","option_c":"can't go","option_d":"isn't going","answer":"A","analysis":"was sick 為過去，故用 didn't go。","hint":"didn't go"},{"no":"126","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: _____ did Zack come home last night? B: At seven o'clock.","option_a":"How","option_b":"Why","option_c":"Where","option_d":"When","answer":"D","analysis":"答時間 At seven o'clock，故問 When。","hint":"問時間"},{"no":"127","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: Why did Sara go to the park? B: She _____ on a picnic with her friends there.","option_a":"went","option_b":"goes","option_c":"is going","option_d":"can go","answer":"A","analysis":"went 與 go on a picnic 配，過去式。","hint":"went on a picnic"},{"no":"128","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: Why were you late today? B: Because I _____ up late this morning.","option_a":"get","option_b":"got","option_c":"can get","option_d":"am getting","answer":"B","analysis":"this morning 已過去，動詞用 got。","hint":"過去式 got"},{"no":"129","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: What _____ you _____ yesterday morning? B: I checked out some books from the library.","option_a":"did; did","option_b":"do; did","option_c":"did; do","option_d":"do; do","answer":"C","analysis":"yesterday morning 過去式問句 did + 原形 do。","hint":"did+原形 do"},{"no":"130","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"Because Amelia _____ a lot of cake this afternoon, she is not hungry now.","option_a":"ate","option_b":"eat","option_c":"eats","option_d":"is eating","answer":"A","analysis":"this afternoon 已過去，動詞用 ate。","hint":"過去式 ate"},{"no":"131","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"Alan _____ in the USA many years ago. He was a young student then.","option_a":"studied","option_b":"studies","option_c":"study","option_d":"is studying","answer":"A","analysis":"many years ago 過去，動詞用 studied。","hint":"過去式 studied"},{"no":"132","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: ____________ B: I fell out of a tree.","option_a":"What happened to your leg?","option_b":"When did you go to the park?","option_c":"Why did you go to the park?","option_d":"Where were you 15 minutes ago?","answer":"A","analysis":"答受傷原因（從樹上跌下）。","hint":"問怎麼了"},{"no":"133","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: Did you go to the new bookstore yesterday? ____________ B: It was nice. There were a lot of comic books and picture books there.","option_a":"How did you like it?","option_b":"What did you do there?","option_c":"Can you take me there?","option_d":"What did you get from the bookstore?","answer":"A","analysis":"答感受 It was nice，問 How did you like it。","hint":"問感受"},{"no":"134","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: What did you do at the beach? B: ____________","option_a":"We swam in the sea.","option_b":"We camped on the hill.","option_c":"We hiked in the mountains.","option_d":"We picnicked in the forest.","answer":"A","analysis":"在海邊做的活動是游泳。","hint":"海邊→游泳"},{"no":"135","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: What do your friends do? B: ____________","option_a":"They sell cars for a company.","option_b":"They worked at a restaurant.","option_c":"They don't have a lot of money.","option_d":"They made a cake for my birthday.","answer":"A","analysis":"問職業，答賣車的工作。","hint":"問職業"},{"no":"136","subject":"英文","grade":"七年級","exam":"第三次段考","unit":"L56","source":"C卷L56","question":"A: Look at the temple in the picture. It's so beautiful. B: It is! ____________ I went there the other day.","option_a":"How come?","option_b":"You know what?","option_c":"Where is the temple?","option_d":"Why do you often go there?","answer":"B","analysis":"想告訴對方新事情用 You know what。","hint":"你知道嗎"}];
+
+// ── Storage keys ──────────────────────────
+const KEY_WRONG     = 'quizWrong';
+const KEY_ANSWERED  = 'quizAnswered';
+const KEY_EXTRA     = 'quizExtra';   // 上傳的額外題目（非內建）
+const KEY_NICKNAME  = 'quizNickname';
+const KEY_DEVICE_ID = 'quizDeviceId';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzqoT_BCnLh_RLRA_Ks92aAuo84FDWrW3t2JSPLHLiNMS3X1fKZAaPbHhjzek_CVFkJ/exec';
+
+// ── Helpers ───────────────────────────────
+const loadWrong = () => {
+  try {
+    const d = localStorage.getItem(KEY_WRONG) || localStorage.getItem('wrongBook') || '{}';
+    const result = JSON.parse(d);
+    // If data was stored with old key, migrate it
+    if (!localStorage.getItem(KEY_WRONG) && localStorage.getItem('wrongBook')) {
+      localStorage.setItem(KEY_WRONG, d);
+      localStorage.removeItem('wrongBook');
+    }
+    return result;
+  } catch { return {}; }
+};
+const loadAnswered = () => {
+  try {
+    const d = localStorage.getItem(KEY_ANSWERED) || localStorage.getItem('answeredLog') || '{}';
+    const result = JSON.parse(d);
+    // If data was stored with old key, migrate it
+    if (!localStorage.getItem(KEY_ANSWERED) && localStorage.getItem('answeredLog')) {
+      localStorage.setItem(KEY_ANSWERED, d);
+      localStorage.removeItem('answeredLog');
+    }
+    return result;
+  } catch { return {}; }
+};
+const loadExtra    = () => { try { return JSON.parse(localStorage.getItem(KEY_EXTRA)    || '[]');  } catch { return [];  } };
+const saveWrong    = d => localStorage.setItem(KEY_WRONG,    JSON.stringify(d));
+const saveAnswered = d => localStorage.setItem(KEY_ANSWERED, JSON.stringify(d));
+const saveExtra    = d => localStorage.setItem(KEY_EXTRA,    JSON.stringify(d));
+
+function compId(q) { return q.subject+'_'+q.grade+'_'+q.exam+'_'+q.unit+'_'+q.no; }
+
+// ── State ─────────────────────────────────
+let allQ = [];
+let sessionQ = [], curIdx = 0, isAnswered = false;
+let quizMode = 'new', uploadMode = 'merge';
+let selectedUnits = new Set(['L7']);
+let timerRef = null, elapsed = 0;
+let sStats = {correct:0, wrong:0, skip:0};
+
+// ── Init ──────────────────────────────────
+function init() {
+  // BUILTIN_DB is always the base; extras from upload stored separately
+  const extra = loadExtra();
+  const builtinIds = new Set(BUILTIN_DB.map(q => compId(q)));
+  const validExtra = extra.filter(q => !builtinIds.has(compId(q)));
+  allQ = [...BUILTIN_DB, ...validExtra];
+  populateFilters();
+  updateBadge();
+  updateSetupStats();
+  initNickname();
+}
+
+function updateSetupStats() {
+  document.getElementById('stat-total').textContent       = allQ.length;
+  document.getElementById('stat-answered').textContent    = Object.keys(loadAnswered()).length;
+  document.getElementById('stat-wrong-total').textContent = Object.keys(loadWrong()).length;
+}
+
+// ── Filters ───────────────────────────────
+function populateFilters() {
+  const subjects = [...new Set(allQ.map(q=>q.subject))].filter(Boolean).sort();
+  const grades   = [...new Set(allQ.map(q=>q.grade))].filter(Boolean).sort();
+  const exams    = [...new Set(allQ.map(q=>q.exam))].filter(Boolean).sort();
+  fillSel('sel-subject', subjects);
+  fillSel('sel-grade',   grades);
+  fillSel('sel-exam',    exams);
+  onFilterChange();
+}
+function fillSel(id, values) {
+  const sel = document.getElementById(id);
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">全部</option>' + values.map(v=>`<option value="${v}">${v}</option>`).join('');
+  if (values.includes(cur)) sel.value = cur;
+  else if (values.length) sel.value = values[0];
+}
+function onFilterChange() {
+  const pool = getPool({ignoreUnits:true});
+  const subj = document.getElementById('sel-subject').value;
+  const UNIT_ORDER = subj === '英文'
+    ? ['L5','L6','L56']
+    : ['L7','L8','L9','L10','L7~10'];
+  const units = [...new Set(pool.map(q=>q.unit))].filter(Boolean).sort((a,b)=>{
+    const ia=UNIT_ORDER.indexOf(a), ib=UNIT_ORDER.indexOf(b);
+    if(ia!==-1&&ib!==-1) return ia-ib;
+    if(ia!==-1) return -1; if(ib!==-1) return 1;
+    return a.localeCompare(b,'zh');
+  });
+  // 若切換科目後目前選取的單元不存在，自動重設為第一個
+  const hasValid = selectedUnits.has('all') || [...selectedUnits].some(u=>units.includes(u));
+  if (!hasValid && units.length > 0) selectedUnits = new Set([units[0]]);
+  const grid = document.getElementById('unit-grid');
+  grid.innerHTML = '';
+  units.forEach(u => {
+    const cnt = pool.filter(q=>q.unit===u).length;
+    const active = !selectedUnits.has('all') && selectedUnits.has(u);
+    grid.innerHTML += `<span class="unit-chip${active?' active':''}" onclick="toggleUnit('${u}',this)">${u} <span style="opacity:0.6;font-size:0.7rem">${cnt}</span></span>`;
+  });
+  grid.innerHTML += `<span class="unit-chip all-chip${selectedUnits.has('all')?' active':''}" onclick="toggleUnit('all',this)">全部單元</span>`;
+  updateAvail();
+}
+function toggleUnit(u, el) {
+  if (u==='all') {
+    selectedUnits = new Set(['all']);
+    document.querySelectorAll('.unit-chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+  } else {
+    selectedUnits.delete('all');
+    document.querySelector('.all-chip').classList.remove('active');
+    if (selectedUnits.has(u)) {
+      selectedUnits.delete(u);
+      el.classList.remove('active');
+      if (selectedUnits.size===0) { selectedUnits.add('all'); document.querySelector('.all-chip').classList.add('active'); }
+    } else {
+      selectedUnits.add(u);
+      el.classList.add('active');
+    }
+  }
+  updateAvail();
+}
+function getPool({ignoreUnits=false}={}) {
+  const subj  = document.getElementById('sel-subject').value;
+  const grade = document.getElementById('sel-grade').value;
+  const exam  = document.getElementById('sel-exam').value;
+  const wrong = loadWrong(), answered = loadAnswered();
+  let pool = allQ;
+  if (subj)  pool = pool.filter(q=>q.subject===subj);
+  if (grade) pool = pool.filter(q=>q.grade===grade);
+  if (exam)  pool = pool.filter(q=>q.exam===exam);
+  if (!ignoreUnits && !selectedUnits.has('all'))
+    pool = pool.filter(q=>selectedUnits.has(q.unit));
+  if (quizMode==='wrong') pool = pool.filter(q=>wrong[compId(q)]);
+  if (quizMode==='new')   pool = pool.filter(q=>!answered[compId(q)]);
+  return pool;
+}
+function updateAvail() {
+  const pool = getPool();
+  const wrong = loadWrong(), answered = loadAnswered();
+  const n = parseInt(document.getElementById('q-slider').value);
+  const actual = Math.min(n, pool.length);
+  document.getElementById('slider-hint').innerHTML = `篩選後共 <strong>${pool.length}</strong> 題，出 <strong>${actual}</strong> 題`;
+  document.getElementById('start-btn').disabled = pool.length===0;
+  document.getElementById('pb-new').textContent   = pool.filter(q=>!answered[compId(q)]).length;
+  document.getElementById('pb-wrong').textContent = pool.filter(q=>wrong[compId(q)]).length;
+  document.getElementById('pb-done').textContent  = pool.filter(q=>answered[compId(q)]&&!wrong[compId(q)]).length;
+}
+function onSlider(el) {
+  document.getElementById('slider-val').textContent = el.value;
+  updateAvail();
+}
+function setMode(m, btn) {
+  quizMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateAvail();
+}
+
+// ── Quiz ──────────────────────────────────
+function shuffle(arr) {
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function prioritySort(pool) {
+  const wrong=loadWrong(), answered=loadAnswered();
+  return [
+    ...shuffle(pool.filter(q=>!answered[compId(q)])),
+    ...shuffle(pool.filter(q=>wrong[compId(q)]&&answered[compId(q)])),
+    ...shuffle(pool.filter(q=>answered[compId(q)]&&!wrong[compId(q)]))
+  ];
+}
+function startQuiz() {
+  const pool=getPool();
+  const n=Math.min(parseInt(document.getElementById('q-slider').value),pool.length);
+  if(!n){ alert('沒有符合條件的題目！'); return; }
+  sessionQ=prioritySort(pool).slice(0,n);
+  curIdx=0; sStats={correct:0,wrong:0,skip:0};
+  startTimer(); showScreen('quiz'); renderQ();
+}
+function startTimer() {
+  if(timerRef) clearInterval(timerRef);
+  elapsed=0;
+  timerRef=setInterval(()=>{
+    elapsed++;
+    const m=String(Math.floor(elapsed/60)).padStart(2,'0');
+    const s=String(elapsed%60).padStart(2,'0');
+    const el=document.getElementById('quiz-timer');
+    el.textContent=m+':'+s;
+    el.className='quiz-timer'+(elapsed>120?' warn':'');
+  },1000);
+}
+function renderQ() {
+  isAnswered=false;
+  const q=sessionQ[curIdx];
+  const total=sessionQ.length, num=curIdx+1;
+  const wrong=loadWrong(), answered=loadAnswered();
+  const id=compId(q);
+  document.getElementById('quiz-tag').textContent=q.subject+'・'+q.exam;
+  document.getElementById('quiz-counter').textContent='第 '+num+' / '+total+' 題';
+  document.getElementById('progress-fill').style.width=(num/total*100)+'%';
+  const done=sStats.correct+sStats.wrong;
+  document.getElementById('quiz-correct-rate').textContent=done>0?'答對率 '+Math.round(sStats.correct/done*100)+'%':'答對率 —';
+  let badge='';
+  if(!answered[id])      badge='<div class="q-priority new-q">🔵 新題目</div>';
+  else if(wrong[id])     badge='<div class="q-priority wrong-q">🔴 曾經答錯</div>';
+  else                   badge='<div class="q-priority done-q">✅ 複習題</div>';
+  document.getElementById('q-priority-badge').innerHTML=badge;
+  document.getElementById('quiz-question').textContent=q.question;
+  document.getElementById('options-list').innerHTML=['A','B','C','D'].map(l=>
+    `<button class="opt-btn" onclick="selectAns('${l}',this)"><span class="opt-label">${l}</span><span>${q['option_'+l.toLowerCase()]}</span></button>`
+  ).join('');
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('btn-skip').style.display='';
+  document.getElementById('btn-skip').disabled=false;
+  document.getElementById('btn-next').style.display='none';
+}
+function selectAns(letter, btn) {
+  if(isAnswered) return;
+  isAnswered=true;
+  const q=sessionQ[curIdx];
+  const isOk=letter===q.answer;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(isOk) {
+    btn.classList.add('correct');
+    btn.querySelector('.opt-label').textContent='✓';
+    sStats.correct++;
+  } else {
+    btn.classList.add('wrong');
+    btn.querySelector('.opt-label').textContent='✗';
+    sStats.wrong++;
+    recordWrong(q);
+    const idx=['A','B','C','D'].indexOf(q.answer);
+    const allBtns=document.querySelectorAll('.opt-btn');
+    allBtns[idx].classList.add('reveal');
+    allBtns[idx].querySelector('.opt-label').textContent='✓';
+  }
+  recordAnswered(q, isOk);
+  const fb=document.getElementById('feedback');
+  fb.className='feedback show '+(isOk?'correct':'wrong');
+  document.getElementById('fb-title').textContent=isOk?'答對了！🎉':'答錯了 😢';
+  document.getElementById('fb-text').textContent=q.analysis||(isOk?'繼續保持！':'正確答案是 ('+q.answer+') '+q['option_'+q.answer.toLowerCase()]);
+  const hintEl=document.getElementById('fb-hint');
+  if(q.hint){ hintEl.textContent='💡 '+q.hint; hintEl.style.display=''; }
+  else hintEl.style.display='none';
+  document.getElementById('btn-skip').style.display='none';
+  document.getElementById('btn-next').style.display='';
+  updateBadge();
+}
+function skipQ() { if(isAnswered) return; sStats.skip++; nextQ(); }
+function nextQ() { curIdx++; if(curIdx>=sessionQ.length) endQuiz(); else renderQ(); }
+function endQuiz() {
+  if(timerRef){ clearInterval(timerRef); timerRef=null; }
+  const total=sessionQ.length;
+  const pct=total>0?Math.round(sStats.correct/total*100):0;
+  let grade='F',title='再加油！';
+  if(pct>=95){grade='S';title='完美！神乎其技！';}
+  else if(pct>=85){grade='A';title='優秀！繼續保持！';}
+  else if(pct>=70){grade='B';title='不錯！還有進步空間！';}
+  else if(pct>=55){grade='C';title='及格！再努力一些！';}
+  else if(pct>=40){grade='D';title='需要多加練習！';}
+  document.getElementById('result-grade').textContent=grade;
+  document.getElementById('result-pct').textContent='正確率 '+pct+'%';
+  document.getElementById('result-title').textContent=title;
+  document.getElementById('result-sub').textContent=sStats.correct+' 對 · '+sStats.wrong+' 錯 · '+sStats.skip+' 跳過';
+  document.getElementById('res-correct').textContent=sStats.correct;
+  document.getElementById('res-wrong').textContent=sStats.wrong;
+  document.getElementById('res-skip').textContent=sStats.skip;
+  showScreen('result'); updateSetupStats();
+  submitScore(total, sStats.correct, sStats.wrong);
+}
+function confirmBack() {
+  if(!isAnswered||curIdx===0||confirm('確定要離開測驗？')){
+    if(timerRef){ clearInterval(timerRef); timerRef=null; }
+    showScreen('setup');
+  }
+}
+
+// ── Records ───────────────────────────────
+function recordWrong(q) {
+  const wb=loadWrong(), id=compId(q), today=new Date().toLocaleDateString('zh-TW');
+  if(!wb[id]) wb[id]={count:0,lastDate:'',q};
+  wb[id].count++; wb[id].lastDate=today; wb[id].q=q;
+  saveWrong(wb);
+}
+function recordAnswered(q, isOk) {
+  const log=loadAnswered(), id=compId(q), today=new Date().toLocaleDateString('zh-TW');
+  if(!log[id]) log[id]={correct:0,wrong:0,lastDate:''};
+  if(isOk) log[id].correct++; else log[id].wrong++;
+  log[id].lastDate=today;
+  saveAnswered(log);
+}
+function updateBadge() {
+  const cnt=Object.keys(loadWrong()).length;
+  const el=document.getElementById('wrongBadge');
+  if(cnt>0){ el.style.display=''; el.textContent=cnt>99?'99+':cnt; }
+  else el.style.display='none';
+}
+
+// ── Reset ─────────────────────────────────
+function resetAnswered() {
+  if(!confirm('確定要清除所有答題紀錄嗎？\n（錯題本不受影響，題庫保留）')) return;
+  // 掃描所有 key，刪除答題相關的
+  const toDelete = [];
+  for(let i=0; i<localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if(k && (k.includes('answer') || k.includes('Answer') || k.includes('answered'))) toDelete.push(k);
+  }
+  toDelete.forEach(k => localStorage.removeItem(k));
+  console.log('Cleared answered keys:', toDelete);
+  updateBadge(); updateSetupStats(); updateAvail();
+  alert('✅ 已清除答題紀錄（清除了 '+toDelete.length+' 筆），所有題目重新視為「未答過」！');
+}
+function resetAll() {
+  if(!confirm('確定要全部重置嗎？\n答題紀錄和錯題本都會清空。\n（題庫資料保留）')) return;
+  // 清除此頁面所有 localStorage（保留題庫 extra）
+  const extra = localStorage.getItem(KEY_EXTRA);
+  const nick  = localStorage.getItem(KEY_NICKNAME);
+  const did   = localStorage.getItem(KEY_DEVICE_ID);
+  localStorage.clear();
+  if(extra) localStorage.setItem(KEY_EXTRA, extra);
+  if(nick)  localStorage.setItem(KEY_NICKNAME, nick);
+  if(did)   localStorage.setItem(KEY_DEVICE_ID, did);
+  console.log('All localStorage cleared, extra preserved:', !!extra);
+  updateBadge(); updateSetupStats(); updateAvail();
+  alert('✅ 已全部重置！可以全新開始了。');
+}
+
+// ── Wrong book ────────────────────────────
+let wbFilter = {subject:'', unit:''};
+function setWbFilter(key, val) {
+  wbFilter[key] = val;
+  if (key === 'subject') wbFilter.unit = '';
+  renderWB();
+}
+function renderWB() {
+  const wbData = loadWrong();
+  const allItems = Object.values(wbData).sort((a,b)=>b.count-a.count);
+  const list = document.getElementById('wb-list');
+  const filterDiv = document.getElementById('wb-filter');
+  const practiceBar = document.getElementById('wb-practice-bar');
+  const practiceBtn = document.getElementById('wb-practice-btn');
+  if (!allItems.length) {
+    filterDiv.innerHTML = '';
+    if(practiceBar) practiceBar.style.display='none';
+    list.innerHTML='<div class="wb-empty"><div class="wb-empty-icon">🎉</div><div>錯題本是空的！繼續加油！</div></div>';
+    return;
+  }
+  // Build subject chips
+  const subjects = [...new Set(allItems.map(i=>i.q.subject))].filter(Boolean).sort();
+  // Filter by subject first to get relevant units
+  let bySubj = wbFilter.subject ? allItems.filter(i=>i.q.subject===wbFilter.subject) : allItems;
+  const units = [...new Set(bySubj.map(i=>i.q.unit))].filter(Boolean).sort();
+  // Filter by unit
+  let filtered = wbFilter.unit ? bySubj.filter(i=>i.q.unit===wbFilter.unit) : bySubj;
+  // Render filter chips
+  let chipHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">';
+  chipHtml += `<span class="unit-chip all-chip${!wbFilter.subject?' active':''}" onclick="setWbFilter('subject','')">全部科目</span>`;
+  subjects.forEach(s => {
+    chipHtml += `<span class="unit-chip${wbFilter.subject===s?' active':''}" onclick="setWbFilter('subject','${s}')">${s}</span>`;
+  });
+  chipHtml += '</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+  chipHtml += `<span class="unit-chip all-chip${!wbFilter.unit?' active':''}" onclick="setWbFilter('unit','')">全部單元</span>`;
+  units.forEach(u => {
+    chipHtml += `<span class="unit-chip${wbFilter.unit===u?' active':''}" onclick="setWbFilter('unit','${u}')">${u}</span>`;
+  });
+  chipHtml += '</div>';
+  filterDiv.innerHTML = chipHtml;
+  // Render list
+  if (!filtered.length) {
+    list.innerHTML='<div class="wb-empty"><div style="font-size:1.5rem;margin-bottom:8px">🔍</div><div>此範圍沒有錯題</div></div>';
+    if(practiceBar) practiceBar.style.display='none';
+    return;
+  }
+  list.innerHTML=filtered.map(({count,lastDate,q})=>`
+    <div class="wb-item">
+      <div class="wb-item-top">
+        <div class="wb-badge"><span class="wb-badge-n">${count}</span><span class="wb-badge-l">次</span></div>
+        <div style="flex:1">
+          <div class="wb-q-text">${q.question}</div>
+          <div class="wb-meta">${q.subject} · ${q.grade} · ${q.exam} · ${q.unit} · 最後：${lastDate}</div>
+        </div>
+      </div>
+      <div class="wb-options">
+        ${['A','B','C','D'].map(l=>`<div class="wb-opt${q.answer===l?' correct-opt':''}"><span class="wb-opt-label">${l}</span><span>${q['option_'+l.toLowerCase()]}${q.answer===l?' ✓':''}</span></div>`).join('')}
+      </div>
+      ${q.analysis?`<div class="wb-analysis">📖 ${q.analysis}</div>`:''}
+    </div>`).join('');
+  // Practice bar
+  if(practiceBar) {
+    practiceBar.style.display = 'block';
+    practiceBtn.textContent = `開始練習所選錯題（${filtered.length} 題）⚔️`;
+  }
+}
+function startWrongPractice() {
+  const wbData = loadWrong();
+  let items = Object.values(wbData);
+  if (wbFilter.subject) items = items.filter(i=>i.q.subject===wbFilter.subject);
+  if (wbFilter.unit)    items = items.filter(i=>i.q.unit===wbFilter.unit);
+  if (!items.length) { alert('沒有符合條件的錯題！'); return; }
+  sessionQ = shuffle(items.map(i=>i.q));
+  curIdx=0; sStats={correct:0,wrong:0,skip:0};
+  startTimer(); showScreen('quiz'); renderQ();
+}
+function clearWrongBook() {
+  if(!confirm('確定要清除所有錯題紀錄嗎？')) return;
+  localStorage.removeItem(KEY_WRONG);
+  updateBadge(); renderWB(); updateSetupStats();
+}
+function exportWrongXLSX() {
+  const wb_data=loadWrong();
+  const items=Object.values(wb_data);
+  if(!items.length){ alert('錯題本是空的！'); return; }
+  const rows=items.map(({count,lastDate,q})=>({'科目':q.subject,'年級':q.grade,'段考':q.exam,'單元':q.unit,'題目':q.question,'選項A':q.option_a,'選項B':q.option_b,'選項C':q.option_c,'選項D':q.option_d,'答案':q.answer,'解析':q.analysis,'錯誤次數':count,'最後錯誤日期':lastDate}));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[8,8,10,8,40,14,14,14,14,6,24,10,14].map(w=>({wch:w}));
+  const wb2=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb2,ws,'錯題本');
+  XLSX.writeFile(wb2,'錯題本_'+new Date().toLocaleDateString('zh-TW').replace(/\//g,'-')+'.xlsx');
+}
+
+// ── Upload ────────────────────────────────
+function toggleUpload() {
+  const body = document.getElementById('upload-body');
+  const icon = document.getElementById('upload-toggle-icon');
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  icon.textContent = open ? '＋' : '－';
+}
+function setUploadMode(m, btn) {
+  uploadMode=m;
+  document.querySelectorAll('.upload-mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function handleUpload(input) {
+  const file=input.files[0]; if(!file) return;
+  const msg=document.getElementById('uploadMsg');
+  msg.textContent='讀取中...'; msg.className='upload-msg';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const required=['科目','年級','段考','單元','題目','選項A','選項B','選項C','選項D','答案'];
+      let newRows=[], sheets=0;
+      wb.SheetNames.forEach(sheetName=>{
+        const ws=wb.Sheets[sheetName];
+        const data=XLSX.utils.sheet_to_json(ws,{defval:''});
+        if(!data.length) return;
+        const cols=Object.keys(data[0]);
+        const missing=required.filter(r=>!cols.includes(r));
+        if(missing.length) throw new Error('Sheet「'+sheetName+'」缺少欄位：'+missing.join('、'));
+        data.forEach((row,i)=>{
+          newRows.push({
+            no:String(row['編號']||i+1),subject:String(row['科目']||sheetName),
+            grade:String(row['年級']||''),exam:String(row['段考']||''),unit:String(row['單元']||''),
+            source:String(row['來源']||''),question:String(row['題目']||''),
+            option_a:String(row['選項A']||''),option_b:String(row['選項B']||''),
+            option_c:String(row['選項C']||''),option_d:String(row['選項D']||''),
+            answer:String(row['答案']||''),analysis:String(row['解析']||''),hint:String(row['提示']||''),
+          });
+        });
+        sheets++;
+      });
+      if(!newRows.length) throw new Error('沒有讀取到任何題目');
+      const builtinIds=new Set(BUILTIN_DB.map(q=>compId(q)));
+      if(uploadMode==='replace') {
+        localStorage.removeItem(KEY_WRONG);
+        localStorage.removeItem(KEY_ANSWERED);
+        const extras=newRows.filter(q=>!builtinIds.has(compId(q)));
+        saveExtra(extras);
+        msg.textContent='✅ 替換完成：載入 '+newRows.length+' 題（'+sheets+' 個 Sheet）';
+      } else {
+        const existExtra=loadExtra();
+        const existIds=new Set([...BUILTIN_DB,...existExtra].map(q=>compId(q)));
+        const addOnes=newRows.filter(q=>!existIds.has(compId(q)));
+        saveExtra([...existExtra,...addOnes]);
+        msg.textContent='✅ 合併完成：新增 '+addOnes.length+' 題';
+      }
+      msg.className='upload-msg ok';
+      init();
+    } catch(err) {
+      msg.textContent='❌ '+err.message;
+      msg.className='upload-msg err';
+    }
+    input.value='';
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ── Screen ────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='wrongbook') renderWB();
+  if(name==='leaderboard') loadLeaderboard();
+  if(name==='setup') { updateAvail(); updateSetupStats(); }
+  if(name!=='quiz'&&timerRef) { clearInterval(timerRef); timerRef=null; }
+}
+
+// ── Boot ──────────────────────────────────
+init();
+
+// ── Nickname & Device ID ──────────────────
+function getDeviceId() {
+  let id = localStorage.getItem(KEY_DEVICE_ID);
+  if (!id) {
+    id = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem(KEY_DEVICE_ID, id);
+  }
+  return id;
+}
+function initNickname() {
+  getDeviceId(); // 確保 deviceId 存在
+  const nick = localStorage.getItem(KEY_NICKNAME);
+  if (!nick) {
+    document.getElementById('nickname-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('nickname-input').focus(), 100);
+  }
+}
+function saveNickname() {
+  const val = document.getElementById('nickname-input').value.trim();
+  if (!val) { alert('請輸入暱稱！'); return; }
+  localStorage.setItem(KEY_NICKNAME, val);
+  document.getElementById('nickname-modal').style.display = 'none';
+}
+function changeNickname() {
+  const cur = localStorage.getItem(KEY_NICKNAME) || '';
+  document.getElementById('nickname-input').value = cur;
+  document.getElementById('nickname-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('nickname-input').focus(), 100);
+}
+
+// ── Leaderboard API ───────────────────────
+function submitScore(total, correct, wrong) {
+  const name = localStorage.getItem(KEY_NICKNAME) || '匿名';
+  const deviceId = getDeviceId();
+  fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({ name, deviceId, total, correct, wrong }),
+    headers: { 'Content-Type': 'text/plain' }
+  }).catch(() => {});
+}
+function loadLeaderboard() {
+  const myName = localStorage.getItem(KEY_NICKNAME) || '—';
+  document.getElementById('lb-my-name').textContent = myName;
+  const list = document.getElementById('lb-list');
+  list.innerHTML = '<div class="lb-loading">載入中...</div>';
+  fetch(API_URL)
+    .then(r => r.json())
+    .then(rows => {
+      if (!rows.length) { list.innerHTML = '<div class="lb-empty">還沒有紀錄，快去答題吧！</div>'; return; }
+      // 同暱稱累計答題數
+      const totals = {};
+      rows.forEach(r => {
+        const name = (r['暱稱'] || r.name || '匿名').trim();
+        const total = parseInt(r['答題數'] || r.total || 0);
+        totals[name] = (totals[name] || 0) + total;
+      });
+      const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      list.innerHTML = sorted.map(([name, total], i) => {
+        const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+        const isMe = name === myName;
+        const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
+        return `<div class="lb-row${isMe?' me':''}">
+          <div class="lb-rank ${rankClass}">${medal}</div>
+          <div class="lb-name">${name}${isMe?' <span style="font-size:0.7rem;color:var(--gold2)">(你)</span>':''}</div>
+          <div class="lb-score">${total} 題</div>
+        </div>`;
+      }).join('');
+    })
+    .catch(() => { list.innerHTML = '<div class="lb-empty">⚠️ 無法載入排行榜，請確認網路連線。</div>'; });
+}
+</script>
+</body>
+</html>
